@@ -65,24 +65,27 @@
         android:visibility="gone">
 
         <TextView
-            android:id="@+id/selection_text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="?attr/duColorText"
-            android:textSize="13sp" />
-
-        <TextView
             android:id="@+id/selection_all"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingStart="10dp"
+            android:paddingStart="0dp"
             android:paddingEnd="10dp"
             android:text="@string/select_all"
             android:textColor="?attr/duColorAccent"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/selection_text"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="?attr/duColorText"
             android:textSize="13sp" />
 
         <TextView
