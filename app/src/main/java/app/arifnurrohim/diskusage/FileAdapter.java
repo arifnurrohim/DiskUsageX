@@ -148,7 +148,6 @@ public class FileAdapter extends BaseAdapter {
         background.setShape(GradientDrawable.OVAL);
         background.setColor(Colors.category(context, node.category));
         dot.setBackground(background);
-        view.setOnClickListener(v -> toggle(node));
         return view;
     }
 }

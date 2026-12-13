@@ -142,7 +142,11 @@ public class MainActivity extends BaseActivity {
         });
         fileAdapter.setListener(this::updateSelectionBar);
         filesList.setOnItemClickListener((parent, view, position, id) ->
-                showFileDialog(fileAdapter.getItem(position)));
+                openFile(fileAdapter.getItem(position)));
+        filesList.setOnItemLongClickListener((parent, view, position, id) -> {
+            showFileDialog(fileAdapter.getItem(position));
+            return true;
+        });
         foldersList.setOnItemClickListener((parent, view, position, id) -> {
             folderCurrent = folderAdapter.getItem(position);
             refreshFolders();
