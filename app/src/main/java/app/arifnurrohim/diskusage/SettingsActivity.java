@@ -66,6 +66,7 @@ public class SettingsActivity extends BaseActivity {
 
         section(content, R.string.settings_file_types);
         addNote(content, R.string.settings_file_types_sub);
+        addTypesActions(content);
         addCategoryGrid(content);
 
         section(content, R.string.settings_safety);
@@ -422,20 +423,149 @@ public class SettingsActivity extends BaseActivity {
                 .show();
     }
 
+    private void addTypesActions(LinearLayout parent) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(20), 0, dp(20), dp(4));
+
+        TextView selectAll = typesAction(R.string.select_all_types);
+        selectAll.setOnClickListener(v -> setAllCategories(true));
+        row.addView(selectAll);
+
+        TextView clearAll = typesAction(R.string.deselect_all_types);
+        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        clearParams.leftMargin = dp(18);
+        clearAll.setLayoutParams(clearParams);
+        clearAll.setOnClickListener(v -> setAllCategories(false));
+        row.addView(clearAll);
+
+        parent.addView(row);
+    }
+
+    private TextView typesAction(int textRes) {
+        TextView view = new TextView(this);
+        view.setText(textRes);
+        view.setTextColor(Colors.accent(this));
+        view.setTextSize(12);
+        view.setTypeface(null, android.graphics.Typeface.BOLD);
+        view.setPadding(dp(6), dp(8), dp(6), dp(8));
+        view.setClickable(true);
+        view.setFocusable(true);
+        return view;
+    }
+
+    private void setAllCategories(boolean enabled) {
+        for (Category category : Category.values()) {
+            Prefs.setCategoryEnabled(this, category, enabled);
+        }
+        recreate();
+    }
+
     private void showStats() {
+        List<Prefs.ScanRecord> history = Prefs.scanHistory(this);
         long lastRun = Prefs.lastRun(this);
-        String message = getString(R.string.stats_last_run,
-                lastRun == 0 ? getString(R.string.never) : FormatUtil.date(lastRun))
-                + "\n" + getString(R.string.stats_executions, Prefs.execCount(this))
-                + "\n" + getString(R.string.stats_files, FormatUtil.count((int) Prefs.lastFiles(this)))
-                + "\n" + getString(R.string.stats_folders, FormatUtil.count((int) Prefs.lastFolders(this)))
-                + "\n" + getString(R.string.stats_recovered, FormatUtil.size(this, Prefs.totalRecovered(this)));
+        if (history.isEmpty() && lastRun > 0) {
+            history.add(new Prefs.ScanRecord(lastRun, Prefs.lastFiles(this),
+                    Prefs.lastFolders(this), Prefs.totalRecovered(this)));
+        }
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(20), dp(4), dp(20), dp(4));
+
+        TextView hero = new TextView(this);
+        hero.setText(FormatUtil.size(this, Prefs.totalRecovered(this)));
+        hero.setTextColor(Colors.accent(this));
+        hero.setTextSize(30);
+        hero.setTypeface(null, android.graphics.Typeface.BOLD);
+        container.addView(hero);
+
+        TextView heroLabel = new TextView(this);
+        heroLabel.setText(R.string.stats_recovered_label);
+        heroLabel.setTextColor(Colors.textDim(this));
+        heroLabel.setTextSize(12);
+        container.addView(heroLabel);
+
+        LinearLayout tiles = new LinearLayout(this);
+        tiles.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tilesParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tilesParams.topMargin = dp(16);
+        tiles.addView(statTile(FormatUtil.count((int) Prefs.execCount(this)),
+                R.string.stats_executions_short), weightedTile());
+        tiles.addView(statTile(FormatUtil.count((int) Prefs.lastFiles(this)),
+                R.string.stats_files_short), weightedTile());
+        tiles.addView(statTile(FormatUtil.count((int) Prefs.lastFolders(this)),
+                R.string.stats_folders_short), weightedTile());
+        container.addView(tiles, tilesParams);
+
+        TextView chartTitle = new TextView(this);
+        chartTitle.setText(R.string.stats_chart_title);
+        chartTitle.setTextColor(Colors.accent(this));
+        chartTitle.setTextSize(11);
+        chartTitle.setAllCaps(true);
+        LinearLayout.LayoutParams chartTitleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        chartTitleParams.topMargin = dp(20);
+        container.addView(chartTitle, chartTitleParams);
+
+        StatsChartView chart = new StatsChartView(this);
+        chart.setRecords(history);
+        LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(140));
+        chartParams.topMargin = dp(6);
+        container.addView(chart, chartParams);
+
+        TextView lastRunView = new TextView(this);
+        lastRunView.setText(getString(R.string.stats_last_run,
+                lastRun == 0 ? getString(R.string.never) : FormatUtil.date(lastRun)));
+        lastRunView.setTextColor(Colors.textDim(this));
+        lastRunView.setTextSize(11);
+        LinearLayout.LayoutParams lastRunParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lastRunParams.topMargin = dp(8);
+        container.addView(lastRunView, lastRunParams);
+
         new AlertDialog.Builder(this)
                 .setTitle(R.string.statistics)
-                .setMessage(message)
+                .setView(container)
                 .setPositiveButton(R.string.close, null)
                 .setNeutralButton(R.string.reset, (dialog, which) -> confirmResetStats())
                 .show();
+    }
+
+    private LinearLayout.LayoutParams weightedTile() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        params.rightMargin = dp(8);
+        return params;
+    }
+
+    private View statTile(String value, int labelRes) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Colors.surface(this));
+        background.setCornerRadius(dp(12));
+        tile.setBackground(background);
+        tile.setPadding(dp(10), dp(10), dp(10), dp(10));
+
+        TextView valueView = new TextView(this);
+        valueView.setText(value);
+        valueView.setTextColor(Colors.text(this));
+        valueView.setTextSize(16);
+        valueView.setTypeface(null, android.graphics.Typeface.BOLD);
+        tile.addView(valueView);
+
+        TextView labelView = new TextView(this);
+        labelView.setText(labelRes);
+        labelView.setTextColor(Colors.textDim(this));
+        labelView.setTextSize(10);
+        labelView.setPadding(0, dp(2), 0, 0);
+        tile.addView(labelView);
+        return tile;
     }
 
     private void confirmResetStats() {

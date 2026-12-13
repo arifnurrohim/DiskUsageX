@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class Prefs {
@@ -233,18 +235,80 @@ public final class Prefs {
         return p(context).getLong("stats_total_recovered", 0L);
     }
 
+    public static final class ScanRecord {
+        public final long time;
+        public final long files;
+        public final long folders;
+        public final long recovered;
+
+        ScanRecord(long time, long files, long folders, long recovered) {
+            this.time = time;
+            this.files = files;
+            this.folders = folders;
+            this.recovered = recovered;
+        }
+    }
+
+    public static List<ScanRecord> scanHistory(Context context) {
+        String raw = p(context).getString("scan_history", "");
+        List<ScanRecord> result = new ArrayList<>();
+        if (raw == null || raw.isEmpty()) {
+            return result;
+        }
+        for (String line : raw.split("\n")) {
+            String[] parts = line.split(",");
+            if (parts.length < 4) {
+                continue;
+            }
+            try {
+                result.add(new ScanRecord(Long.parseLong(parts[0]), Long.parseLong(parts[1]),
+                        Long.parseLong(parts[2]), Long.parseLong(parts[3])));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return result;
+    }
+
+    private static String historyToString(List<ScanRecord> records) {
+        StringBuilder builder = new StringBuilder();
+        for (ScanRecord record : records) {
+            if (builder.length() > 0) {
+                builder.append('\n');
+            }
+            builder.append(record.time).append(',')
+                    .append(record.files).append(',')
+                    .append(record.folders).append(',')
+                    .append(record.recovered);
+        }
+        return builder.toString();
+    }
+
     public static void recordScan(Context context, long files, long folders) {
+        long now = System.currentTimeMillis();
+        List<ScanRecord> history = new ArrayList<>(scanHistory(context));
+        history.add(new ScanRecord(now, files, folders, 0L));
+        while (history.size() > 7) {
+            history.remove(0);
+        }
         p(context).edit()
-                .putLong("stats_last_run", System.currentTimeMillis())
+                .putLong("stats_last_run", now)
                 .putLong("stats_exec_count", execCount(context) + 1)
                 .putLong("stats_last_files", files)
                 .putLong("stats_last_folders", folders)
+                .putString("scan_history", historyToString(history))
                 .apply();
     }
 
     public static void recordRecovered(Context context, long bytes) {
+        long freed = Math.max(0L, bytes);
+        List<ScanRecord> history = new ArrayList<>(scanHistory(context));
+        if (!history.isEmpty()) {
+            ScanRecord last = history.remove(history.size() - 1);
+            history.add(new ScanRecord(last.time, last.files, last.folders, last.recovered + freed));
+        }
         p(context).edit()
-                .putLong("stats_total_recovered", totalRecovered(context) + Math.max(0L, bytes))
+                .putLong("stats_total_recovered", totalRecovered(context) + freed)
+                .putString("scan_history", historyToString(history))
                 .apply();
     }
 
@@ -255,6 +319,7 @@ public final class Prefs {
                 .remove("stats_last_files")
                 .remove("stats_last_folders")
                 .remove("stats_total_recovered")
+                .remove("scan_history")
                 .apply();
     }
 

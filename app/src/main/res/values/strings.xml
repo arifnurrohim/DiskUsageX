@@ -120,6 +120,8 @@
     <string name="up">Up</string>
     <string name="remove">Remove</string>
 
+    <string name="select_all_types">Select all</string>
+    <string name="deselect_all_types">Deselect all</string>
     <string name="settings_file_types">File types</string>
     <string name="settings_file_types_sub">Select the types of files to include in the scan.</string>
     <string name="settings_safety">Safety</string>
@@ -139,6 +141,12 @@
     <string name="keep_one_type">Keep at least one file type enabled</string>
 
     <string name="statistics">Statistics</string>
+    <string name="stats_recovered_label">Space recovered</string>
+    <string name="stats_chart_title">Files found per scan</string>
+    <string name="stats_no_history">No scans yet</string>
+    <string name="stats_executions_short">Executions</string>
+    <string name="stats_files_short">Files (last)</string>
+    <string name="stats_folders_short">Folders (last)</string>
     <string name="stats_last_run">Last run: %1$s</string>
     <string name="stats_executions">Executions: %1$s</string>
     <string name="stats_files">Files retained: %1$s</string>
