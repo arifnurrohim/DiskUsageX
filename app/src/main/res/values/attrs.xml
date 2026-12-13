@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="duColorBg" format="color" />
+    <attr name="duColorSurface" format="color" />
+    <attr name="duColorSurface2" format="color" />
+    <attr name="duColorText" format="color" />
+    <attr name="duColorTextDim" format="color" />
+    <attr name="duColorDivider" format="color" />
+    <attr name="duColorAccent" format="color" />
+    <attr name="duColorOnAccent" format="color" />
+</resources>

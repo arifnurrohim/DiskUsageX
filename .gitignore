@@ -1,0 +1,5 @@
+build/
+ref/
+.gradle/
+*.iml
+local.properties

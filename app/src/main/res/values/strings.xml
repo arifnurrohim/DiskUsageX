@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Disk UsageX</string>
+    <string name="app_tagline">Find what is eating your storage</string>
+
+    <string name="tab_map">Map</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_types">Types</string>
+
+    <string name="permission_title">Storage access</string>
+    <string name="permission_message">Disk UsageX needs access to all files on your device to find the largest files and folders.\n\nOn the next screen grant the “All files access” permission, then come back to the app.</string>
+    <string name="permission_short">Grant all-files access to scan your storage.</string>
+    <string name="grant_access">Grant access</string>
+    <string name="not_now">Not now</string>
+    <string name="permission_denied">Storage permission denied</string>
+    <string name="no_settings">Unable to open settings</string>
+
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_external">External storage</string>
+    <string name="storage_sd">SD card</string>
+    <string name="storage_usb">USB storage</string>
+    <string name="storage_none">No storage</string>
+    <string name="no_storage">No available storage found</string>
+    <string name="storages_count">%1$d storages</string>
+    <string name="summary_format">%1$s · %2$s free of %3$s · %4$s used</string>
+    <string name="select_storages">Select storages</string>
+    <string name="pick_one_storage">Pick at least one storage</string>
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="folders_empty">No subfolders here.</string>
+    <string name="map_hint">Tap a folder to zoom in · tap a file for details</string>
+
+    <string name="scan">Scan</string>
+    <string name="rescan">Rescan</string>
+    <string name="scanning">Scanning…</string>
+    <string name="stopping">Stopping…</string>
+    <string name="scan_starting">Preparing…</string>
+    <string name="scan_progress">%1$s files · %2$s</string>
+    <string name="scan_failed">Scan failed: %1$s</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="scan_cancelled">Scan cancelled</string>
+    <string name="nothing_found">No matching files found</string>
+
+    <string name="empty_title">Ready to scan</string>
+    <string name="empty_subtitle">Find the largest files, folders and file types on your device. Nothing leaves your phone.</string>
+    <string name="no_files_title">No files found</string>
+    <string name="no_files_subtitle">Enable more file types or hidden files in Settings, then scan again.</string>
+
+    <string name="all_storage">All storage</string>
+    <string name="map_empty">No data yet. Run a scan to see the storage map.</string>
+    <string name="map_no_children">This folder is empty.</string>
+    <string name="files_summary">%1$s files · %2$s</string>
+    <string name="show_all">Show all</string>
+    <string name="last_scan">Last scan: %1$s</string>
+    <string name="folder_subtitle">%1$s files</string>
+    <string name="types_summary">%1$s types · %2$s</string>
+    <string name="type_file_count">%1$d files</string>
+
+    <string name="sort_size">Size</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+
+    <string name="selection_format">%1$s selected · %2$s</string>
+    <string name="select_all">Select all</string>
+    <string name="clear_selection">Clear</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete files</string>
+    <string name="delete_confirm">Delete %1$s files?\n\nThis frees about %2$s. Files cannot be restored.</string>
+    <string name="delete_failed">Could not delete the selected files</string>
+    <string name="deleted_format">%1$s deleted · %2$s freed</string>
+
+    <string name="open">Open</string>
+    <string name="open_with">Open with</string>
+    <string name="close">Close</string>
+    <string name="no_app_for_file">No app can open this file</string>
+    <string name="modified">Modified %1$s</string>
+
+    <string name="settings">Settings</string>
+    <string name="settings_general">General</string>
+    <string name="settings_dark_mode">Dark mode</string>
+    <string name="settings_dark_mode_sub">Use the dark color scheme</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="settings_accent_sub">Pick the highlight color</string>
+    <string name="settings_keep_screen">Keep screen on</string>
+    <string name="settings_keep_screen_sub">Keep the display on during a scan</string>
+    <string name="settings_map">Map view</string>
+    <string name="settings_map_sub">Show the treemap Map tab</string>
+    <string name="settings_scanning">Scanning</string>
+    <string name="settings_scan_on_launch">Scan on launch</string>
+    <string name="settings_scan_on_launch_sub">Start scanning automatically when the app opens</string>
+    <string name="settings_hidden_files">Scan hidden files</string>
+    <string name="settings_hidden_files_sub">Include files whose name starts with a dot</string>
+    <string name="settings_hidden_folders">Scan hidden folders</string>
+    <string name="settings_hidden_folders_sub">Include folders whose name starts with a dot</string>
+    <string name="settings_excluded">Excluded folders</string>
+    <string name="settings_excluded_sub">Folders that are never scanned</string>
+    <string name="excluded_empty">No folders excluded yet. Add a folder to skip it during scans.</string>
+    <string name="excluded_add">Add folder</string>
+    <string name="excluded_clear">Clear all</string>
+    <string name="excluded_cleared">Excluded folders cleared</string>
+    <string name="excluded_remove_title">Remove exclusion</string>
+    <string name="excluded_remove_confirm">Scan “%1$s” again?</string>
+    <string name="excluded_added">Excluded: %1$s</string>
+    <string name="excluded_root_warning">Pick a subfolder, not the storage root</string>
+    <string name="settings_included">Included folders</string>
+    <string name="settings_included_sub">Scan only these folders; excluded folders are still skipped</string>
+    <string name="included_empty">No folders included yet. By default the whole storage is scanned.</string>
+    <string name="included_add">Add folder</string>
+    <string name="included_clear">Clear all</string>
+    <string name="included_cleared">Included folders cleared</string>
+    <string name="included_remove_title">Remove inclusion</string>
+    <string name="included_remove_confirm">Stop limiting the scan to “%1$s”?</string>
+    <string name="included_added">Included: %1$s</string>
+    <string name="included_root_warning">The storage root is already scanned by default; pick a subfolder</string>
+    <string name="select_this_folder">Select this folder</string>
+    <string name="up">Up</string>
+    <string name="remove">Remove</string>
+
+    <string name="settings_file_types">File types</string>
+    <string name="settings_file_types_sub">Select the types of files to include in the scan.</string>
+    <string name="settings_safety">Safety</string>
+    <string name="settings_confirm_delete">Confirm deletions</string>
+    <string name="settings_confirm_delete_sub">Ask before deleting files</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_stats">Statistics</string>
+    <string name="settings_stats_sub">Last run, executions and recovered space</string>
+    <string name="settings_reset_stats">Reset statistics</string>
+    <string name="settings_reset_stats_sub">Clear the usage counters</string>
+    <string name="settings_reset_stats_confirm">Clear all usage statistics?</string>
+    <string name="settings_reset_stats_done">Statistics cleared</string>
+    <string name="settings_reset">Reset settings</string>
+    <string name="settings_reset_sub">Restore all settings to defaults</string>
+    <string name="settings_reset_confirm">Restore all settings to their default values?</string>
+    <string name="settings_about">About</string>
+    <string name="keep_one_type">Keep at least one file type enabled</string>
+
+    <string name="statistics">Statistics</string>
+    <string name="stats_last_run">Last run: %1$s</string>
+    <string name="stats_executions">Executions: %1$s</string>
+    <string name="stats_files">Files retained: %1$s</string>
+    <string name="stats_folders">Folders analyzed: %1$s</string>
+    <string name="stats_recovered">Space recovered: %1$s</string>
+    <string name="never">Never</string>
+    <string name="reset">Reset</string>
+
+    <string name="about">About</string>
+    <string name="about_sub">Version, license and privacy</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_body">Disk UsageX is a free and open source disk usage analyzer. It highlights the large files that take up space on your device, even deep inside subdirectories, and presents them as a treemap, a list of files, a list of folders and a breakdown by file type.\n\nNo ads, no trackers, no accounts and no internet permission. Everything is computed on your device.</string>
+    <string name="about_license">License</string>
+    <string name="about_license_body">Disk UsageX is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_sub">No data ever leaves your device</string>
+    <string name="privacy_body">Disk UsageX does not collect, transmit or share any personal data. The app has no internet permission. File names and sizes are only read on your device to display the analysis and are never uploaded anywhere.\n\nDeleting files is always done by you and cannot be undone.</string>
+    <string name="version_footer">Disk UsageX %1$s · FOSS · No ads</string>
+
+    <string name="type_image">Image</string>
+    <string name="type_video">Video</string>
+    <string name="type_audio">Audio</string>
+    <string name="type_document">Document</string>
+    <string name="type_archive">Archive</string>
+    <string name="type_presentation">Presentation</string>
+    <string name="type_spreadsheet">Spreadsheet</string>
+    <string name="type_ebook">E-book</string>
+    <string name="type_source">Program source</string>
+    <string name="type_web">Web</string>
+    <string name="type_binary">Binary</string>
+    <string name="type_database">Database</string>
+    <string name="type_cad">CAD</string>
+    <string name="type_unknown">Unknown</string>
+</resources>
