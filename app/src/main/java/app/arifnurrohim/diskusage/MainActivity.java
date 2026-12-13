@@ -281,6 +281,7 @@ public class MainActivity extends BaseActivity {
         } else if (tab == TAB_TYPES) {
             refreshTypes();
         }
+        updateSelectionBar();
     }
 
     private boolean hasAccess() {
@@ -833,11 +834,12 @@ public class MainActivity extends BaseActivity {
 
     private void updateSelectionBar() {
         int count = fileAdapter.selectedCount();
+        boolean showBar = count > 0 && activeTab == TAB_FILES;
+        selectionBar.setVisibility(showBar ? View.VISIBLE : View.GONE);
+        scanFab.setVisibility(showBar ? View.GONE : View.VISIBLE);
         if (count <= 0) {
-            selectionBar.setVisibility(View.GONE);
             return;
         }
-        selectionBar.setVisibility(View.VISIBLE);
         selectionText.setText(getString(R.string.selection_format,
                 FormatUtil.count(count), FormatUtil.size(this, fileAdapter.selectedBytes())));
         boolean all = count == fileAdapter.getCount();
