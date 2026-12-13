@@ -52,6 +52,8 @@
     <string name="map_empty">No data yet. Run a scan to see the storage map.</string>
     <string name="map_no_children">This folder is empty.</string>
     <string name="files_summary">%1$s files · %2$s</string>
+    <string name="files_summary_filtered">%1$s · %2$s files · %3$s</string>
+    <string name="show_all_files">Show all files</string>
     <string name="show_all">Show all</string>
     <string name="last_scan">Last scan: %1$s</string>
     <string name="folder_subtitle">%1$s files</string>
@@ -89,6 +91,9 @@
     <string name="settings_keep_screen_sub">Keep the display on during a scan</string>
     <string name="settings_map">Map view</string>
     <string name="settings_map_sub">Show the treemap Map tab</string>
+    <string name="settings_reset_open_with">Reset open-with choices</string>
+    <string name="settings_reset_open_with_sub">Forget which apps open files so the picker asks again</string>
+    <string name="settings_reset_open_with_done">Open-with choices cleared</string>
     <string name="settings_scanning">Scanning</string>
     <string name="settings_scan_on_launch">Scan on launch</string>
     <string name="settings_scan_on_launch_sub">Start scanning automatically when the app opens</string>

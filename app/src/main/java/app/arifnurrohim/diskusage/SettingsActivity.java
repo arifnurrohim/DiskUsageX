@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -49,6 +50,8 @@ public class SettingsActivity extends BaseActivity {
                 Prefs.keepScreenOn(this), (button, checked) -> Prefs.setKeepScreenOn(this, checked));
         addSwitchRow(content, R.string.settings_map, R.string.settings_map_sub,
                 Prefs.mapEnabled(this), (button, checked) -> Prefs.setMapEnabled(this, checked));
+        addRow(content, R.string.settings_reset_open_with, R.string.settings_reset_open_with_sub,
+                this::resetOpenWith);
 
         section(content, R.string.settings_scanning);
         addSwitchRow(content, R.string.settings_scan_on_launch, R.string.settings_scan_on_launch_sub,
@@ -271,6 +274,11 @@ public class SettingsActivity extends BaseActivity {
         row.addView(swatches);
         parent.addView(row);
         divider(parent);
+    }
+
+    private void resetOpenWith() {
+        Prefs.clearOpenWithDefaults(this);
+        Toast.makeText(this, R.string.settings_reset_open_with_done, Toast.LENGTH_SHORT).show();
     }
 
     private void addRow(LinearLayout parent, int titleRes, int subtitleRes, Runnable onClick) {

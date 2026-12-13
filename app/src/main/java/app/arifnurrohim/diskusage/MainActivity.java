@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -68,9 +69,6 @@ public class MainActivity extends BaseActivity {
     private ImageView mapUp;
     private TextView filesSort;
     private TextView filesCount;
-    private LinearLayout filesFilterBar;
-    private TextView filesFilterLabel;
-    private View filesFilterDivider;
     private TextView foldersBreadcrumb;
     private ImageView foldersUp;
     private TextView foldersEmpty;
@@ -152,9 +150,11 @@ public class MainActivity extends BaseActivity {
             refreshFolders();
         });
         filesSort.setOnClickListener(this::showSortMenu);
-        findViewById(R.id.files_filter_clear).setOnClickListener(v -> {
+        findViewById(R.id.types_show_all).setOnClickListener(v -> {
             typeFilter = null;
+            setActiveTab(TAB_FILES);
             refreshFiles();
+            filesList.setSelection(0);
         });
         typesList.setOnItemClickListener((parent, view, position, id) -> {
             typeFilter = typeAdapter.getItem(position).category;
@@ -211,9 +211,6 @@ public class MainActivity extends BaseActivity {
         mapUp = findViewById(R.id.map_up);
         filesSort = findViewById(R.id.files_sort);
         filesCount = findViewById(R.id.files_count);
-        filesFilterBar = findViewById(R.id.files_filter_bar);
-        filesFilterLabel = findViewById(R.id.files_filter_label);
-        filesFilterDivider = findViewById(R.id.files_filter_divider);
         foldersBreadcrumb = findViewById(R.id.folders_breadcrumb);
         foldersUp = findViewById(R.id.folders_up);
         foldersEmpty = findViewById(R.id.folders_empty);
@@ -633,8 +630,6 @@ public class MainActivity extends BaseActivity {
             typeAdapter.setItems(Collections.emptyList());
             filesCount.setText("");
             typesTotal.setText("");
-            filesFilterBar.setVisibility(View.GONE);
-            filesFilterDivider.setVisibility(View.GONE);
             selectionBar.setVisibility(View.GONE);
             return;
         }
@@ -694,13 +689,14 @@ public class MainActivity extends BaseActivity {
         Collections.sort(files, comparator());
         fileAdapter.setItems(files);
         fileAdapter.retainExisting();
-        filesCount.setText(getString(R.string.files_summary,
-                FormatUtil.count(files.size()), FormatUtil.size(this, filteredBytes)));
-        boolean filtering = typeFilter != null;
-        filesFilterBar.setVisibility(filtering ? View.VISIBLE : View.GONE);
-        filesFilterDivider.setVisibility(filtering ? View.VISIBLE : View.GONE);
-        if (filtering) {
-            filesFilterLabel.setText(getString(typeFilter.labelRes));
+        if (typeFilter != null) {
+            filesCount.setText(getString(R.string.files_summary_filtered,
+                    getString(typeFilter.labelRes),
+                    FormatUtil.count(files.size()),
+                    FormatUtil.size(this, filteredBytes)));
+        } else {
+            filesCount.setText(getString(R.string.files_summary,
+                    FormatUtil.count(files.size()), FormatUtil.size(this, filteredBytes)));
         }
         updateFilesSortLabel();
     }
@@ -868,16 +864,78 @@ public class MainActivity extends BaseActivity {
                 .show();
     }
 
+    private static String openWithKey(String path, String mime) {
+        int slash = path.lastIndexOf('/');
+        int dot = path.lastIndexOf('.');
+        if (dot > slash && dot < path.length() - 1) {
+            return "ext:" + path.substring(dot + 1).toLowerCase();
+        }
+        return "mime:" + mime;
+    }
+
     private void openFile(Node node) {
+        String mime = FileContentProvider.mimeFor(node.path);
+        String key = openWithKey(node.path, mime);
+        String packageName = Prefs.openWithPackage(this, key);
+        if (packageName != null) {
+            if (launchWith(node, mime, packageName)) {
+                return;
+            }
+            Prefs.setOpenWithPackage(this, key, null);
+        }
+        showAppChooser(node, mime, key);
+    }
+
+    private boolean launchWith(Node node, String mime, String packageName) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(FileContentProvider.uriFor(node.path),
-                    FileContentProvider.mimeFor(node.path));
+            intent.setDataAndType(FileContentProvider.uriFor(node.path), mime);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(intent, getString(R.string.open_with)));
+            intent.setPackage(packageName);
+            startActivity(intent);
+            return true;
         } catch (Exception e) {
-            toast(R.string.no_app_for_file);
+            return false;
         }
+    }
+
+    private void showAppChooser(Node node, String mime, String key) {
+        Intent probe = new Intent(Intent.ACTION_VIEW);
+        probe.setDataAndType(FileContentProvider.uriFor(node.path), mime);
+        List<ResolveInfo> resolved = getPackageManager()
+                .queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY);
+        List<String> packages = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (ResolveInfo info : resolved) {
+            if (info.activityInfo == null || !seen.add(info.activityInfo.packageName)) {
+                continue;
+            }
+            packages.add(info.activityInfo.packageName);
+            labels.add(String.valueOf(info.loadLabel(getPackageManager())));
+        }
+        if (packages.isEmpty()) {
+            toast(R.string.no_app_for_file);
+            return;
+        }
+        if (packages.size() == 1) {
+            Prefs.setOpenWithPackage(this, key, packages.get(0));
+            if (!launchWith(node, mime, packages.get(0))) {
+                toast(R.string.no_app_for_file);
+            }
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.open_with)
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    String chosen = packages.get(which);
+                    Prefs.setOpenWithPackage(this, key, chosen);
+                    if (!launchWith(node, mime, chosen)) {
+                        toast(R.string.no_app_for_file);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private void deleteNodes(List<Node> nodes) {

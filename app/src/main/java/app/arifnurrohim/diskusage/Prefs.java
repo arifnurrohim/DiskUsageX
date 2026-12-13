@@ -95,6 +95,29 @@ public final class Prefs {
         p(context).edit().putBoolean("scan_on_launch", value).apply();
     }
 
+    public static String openWithPackage(Context context, String mime) {
+        return p(context).getString("open_with_" + mime, null);
+    }
+
+    public static void setOpenWithPackage(Context context, String mime, String packageName) {
+        if (packageName == null) {
+            p(context).edit().remove("open_with_" + mime).apply();
+            return;
+        }
+        p(context).edit().putString("open_with_" + mime, packageName).apply();
+    }
+
+    public static void clearOpenWithDefaults(Context context) {
+        SharedPreferences prefs = p(context);
+        SharedPreferences.Editor editor = prefs.edit();
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith("open_with_")) {
+                editor.remove(key);
+            }
+        }
+        editor.apply();
+    }
+
     public static boolean scanHiddenFiles(Context context) {
         return p(context).getBoolean("scan_hidden_files", false);
     }
