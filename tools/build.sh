@@ -59,10 +59,13 @@ echo "Compiling resources..."
 "$BT/aapt2" compile --dir app/src/main/res -o build/res/compiled.zip
 
 echo "Linking resources..."
+sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VERSION_CODE\"/" \
+    -e "s/android:versionName=\"[^\"]*\"/android:versionName=\"$VERSION_NAME\"/" \
+    app/src/main/AndroidManifest.xml > build/AndroidManifest.xml
 "$BT/aapt2" link \
     -o build/app-unsigned.apk \
     -I "$ANDROID_JAR" \
-    --manifest app/src/main/AndroidManifest.xml \
+    --manifest build/AndroidManifest.xml \
     -R build/res/compiled.zip \
     --java build/gen \
     --auto-add-overlay \

@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?android:attr/selectableItemBackground"
+    android:descendantFocusability="blocksDescendants"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="16dp"
@@ -57,5 +58,6 @@
         android:layout_width="44dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
-        android:buttonTint="?attr/duColorAccent" />
+        android:buttonTint="?attr/duColorAccent"
+        android:focusable="false" />
 </LinearLayout>
