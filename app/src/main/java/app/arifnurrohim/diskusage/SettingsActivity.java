@@ -592,24 +592,17 @@ public class SettingsActivity extends BaseActivity {
         final WhitelistAdapter adapter = new WhitelistAdapter(paths);
         final AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.settings_whitelist_title, paths.size()))
-                .setAdapter(adapter, (d, which) -> {
-                    String path = paths.get(which);
-                    Set<String> current = Prefs.whitelistedFiles(this);
-                    current.remove(path);
-                    Prefs.setWhitelistedFiles(this, current);
-                    paths.remove(which);
-                    adapter.notifyDataSetChanged();
-                    toast(getString(R.string.whitelist_restored, new File(path).getName()));
-                    if (paths.isEmpty()) {
-                        d.dismiss();
-                    } else {
-                        ((AlertDialog) d).setTitle(
-                                getString(R.string.settings_whitelist_title, paths.size()));
-                    }
-                })
+                .setAdapter(adapter, null)
                 .setPositiveButton(R.string.restore_all, null)
                 .setNegativeButton(R.string.close, null)
                 .create();
+        adapter.setListener(() -> {
+            if (paths.isEmpty()) {
+                dialog.dismiss();
+            } else {
+                dialog.setTitle(getString(R.string.settings_whitelist_title, paths.size()));
+            }
+        });
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     Prefs.clearWhitelistedFiles(this);
@@ -619,11 +612,21 @@ public class SettingsActivity extends BaseActivity {
         dialog.show();
     }
 
+    private interface WhitelistListener {
+        void onChanged();
+    }
+
     private class WhitelistAdapter extends BaseAdapter {
+
         private final List<String> paths;
+        private WhitelistListener listener;
 
         WhitelistAdapter(List<String> paths) {
             this.paths = paths;
+        }
+
+        void setListener(WhitelistListener listener) {
+            this.listener = listener;
         }
 
         @Override
@@ -646,33 +649,71 @@ public class SettingsActivity extends BaseActivity {
             LinearLayout row;
             TextView name;
             TextView path;
+            TextView remove;
             if (convertView == null) {
                 row = new LinearLayout(SettingsActivity.this);
-                row.setOrientation(LinearLayout.VERTICAL);
-                row.setPadding(dp(20), dp(10), dp(20), dp(10));
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(16), dp(7), dp(8), dp(7));
+
+                LinearLayout texts = new LinearLayout(SettingsActivity.this);
+                texts.setOrientation(LinearLayout.VERTICAL);
                 name = new TextView(SettingsActivity.this);
-                name.setTextSize(15);
+                name.setTextSize(14);
                 name.setTextColor(Colors.text(SettingsActivity.this));
                 name.setMaxLines(1);
                 name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
                 path = new TextView(SettingsActivity.this);
-                path.setTextSize(11);
+                path.setTextSize(10);
                 path.setTextColor(Colors.textDim(SettingsActivity.this));
                 path.setMaxLines(1);
                 path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                row.addView(name);
-                row.addView(path);
-                row.setTag(new TextView[]{name, path});
+                texts.addView(name);
+                texts.addView(path);
+                row.addView(texts, new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                remove = new TextView(SettingsActivity.this);
+                remove.setText("\u2715");
+                remove.setTextSize(18);
+                remove.setTextColor(SettingsActivity.this.getColor(R.color.danger));
+                remove.setGravity(Gravity.CENTER);
+                remove.setClickable(true);
+                remove.setFocusable(true);
+                remove.setContentDescription(getString(R.string.restore));
+                LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(
+                        dp(36), dp(36));
+                row.addView(remove, removeParams);
+                row.setTag(new Object[]{name, path, remove});
             } else {
                 row = (LinearLayout) convertView;
-                TextView[] views = (TextView[]) row.getTag();
-                name = views[0];
-                path = views[1];
+                Object[] views = (Object[]) row.getTag();
+                name = (TextView) views[0];
+                path = (TextView) views[1];
+                remove = (TextView) views[2];
             }
+            final int index = position;
             String fullPath = paths.get(position);
             name.setText(new File(fullPath).getName());
             path.setText(fullPath);
+            remove.setOnClickListener(v -> restorePath(index));
             return row;
+        }
+
+        private void restorePath(int index) {
+            if (index < 0 || index >= paths.size()) {
+                return;
+            }
+            String path = paths.get(index);
+            Set<String> current = Prefs.whitelistedFiles(SettingsActivity.this);
+            current.remove(path);
+            Prefs.setWhitelistedFiles(SettingsActivity.this, current);
+            paths.remove(index);
+            notifyDataSetChanged();
+            toast(getString(R.string.whitelist_restored, new File(path).getName()));
+            if (listener != null) {
+                listener.onChanged();
+            }
         }
     }
 

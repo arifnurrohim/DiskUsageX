@@ -142,6 +142,7 @@
     <string name="settings_whitelist">Whitelisted files</string>
     <string name="settings_whitelist_sub">Restore files hidden by swiping</string>
     <string name="settings_whitelist_title">Whitelisted files (%1$d)</string>
+    <string name="restore">Restore</string>
     <string name="restore_all">Restore all</string>
     <string name="whitelist_restored">%1$s restored</string>
     <string name="settings_whitelist_empty">No whitelisted files</string>
