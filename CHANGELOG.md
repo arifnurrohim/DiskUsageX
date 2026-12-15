@@ -1,0 +1,19 @@
+# Changelog
+
+## [1.1.0] - 2026-12-15
+
+### Added
+- Swipe a file left or right to whitelist (hide) it from Files and Folders, with slide animation
+- Whitelisted files dialog in Settings: compact list, per-file X restore, and Restore all
+- Open-with picker remembers the chosen app per file extension; reset in Settings
+- Included folders filter, plus scanning options (scan on launch, hidden files/folders)
+- Folders tab lists files in the current path and honors the Types filter
+- Show all moved to the Types tab; active type filter shown in Files/Folders headers
+- Statistics dialog with scan history bar chart
+- Last-scan cache restored on launch with timestamp
+- Select all / Deselect all for enabled file types
+- Moved file size left and checkbox right; tapping a file opens it, long-press shows details
+
+## [1.0.0] - 2026-12-13
+
+- Initial release: disk usage scanner with Map, Files, Folders and Types views.
