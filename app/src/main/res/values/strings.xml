@@ -141,7 +141,9 @@
     <string name="settings_reset_stats_confirm">Clear all usage statistics?</string>
     <string name="settings_whitelist">Whitelisted files</string>
     <string name="settings_whitelist_sub">Restore files hidden by swiping</string>
-    <string name="settings_whitelist_confirm">Show %1$d hidden files again?</string>
+    <string name="settings_whitelist_title">Whitelisted files (%1$d)</string>
+    <string name="restore_all">Restore all</string>
+    <string name="whitelist_restored">%1$s restored</string>
     <string name="settings_whitelist_empty">No whitelisted files</string>
     <string name="settings_whitelist_done">Whitelist cleared</string>
     <string name="whitelist_added">%1$s hidden from lists</string>

@@ -4,8 +4,11 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
 import android.widget.CheckBox;
 import android.widget.GridLayout;
 import android.widget.ImageView;
@@ -79,7 +82,7 @@ public class SettingsActivity extends BaseActivity {
         section(content, R.string.settings_data);
         addRow(content, R.string.settings_stats, R.string.settings_stats_sub, this::showStats);
         addRow(content, R.string.settings_whitelist, R.string.settings_whitelist_sub,
-                this::confirmResetWhitelist);
+                this::showWhitelist);
         addRow(content, R.string.settings_reset_stats, R.string.settings_reset_stats_sub, this::confirmResetStats);
         addRow(content, R.string.settings_reset, R.string.settings_reset_sub, this::confirmResetAll);
 
@@ -578,21 +581,99 @@ public class SettingsActivity extends BaseActivity {
         return tile;
     }
 
-    private void confirmResetWhitelist() {
-        int count = Prefs.whitelistedFiles(this).size();
-        if (count == 0) {
+    private void showWhitelist() {
+        final List<String> paths = new ArrayList<>(Prefs.whitelistedFiles(this));
+        if (paths.isEmpty()) {
             toast(R.string.settings_whitelist_empty);
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.settings_whitelist)
-                .setMessage(getString(R.string.settings_whitelist_confirm, count))
-                .setPositiveButton(R.string.reset, (dialog, which) -> {
+        Collections.sort(paths, (a, b) -> new File(a).getName()
+                .compareToIgnoreCase(new File(b).getName()));
+        final WhitelistAdapter adapter = new WhitelistAdapter(paths);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.settings_whitelist_title, paths.size()))
+                .setAdapter(adapter, (d, which) -> {
+                    String path = paths.get(which);
+                    Set<String> current = Prefs.whitelistedFiles(this);
+                    current.remove(path);
+                    Prefs.setWhitelistedFiles(this, current);
+                    paths.remove(which);
+                    adapter.notifyDataSetChanged();
+                    toast(getString(R.string.whitelist_restored, new File(path).getName()));
+                    if (paths.isEmpty()) {
+                        d.dismiss();
+                    } else {
+                        ((AlertDialog) d).setTitle(
+                                getString(R.string.settings_whitelist_title, paths.size()));
+                    }
+                })
+                .setPositiveButton(R.string.restore_all, null)
+                .setNegativeButton(R.string.close, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
                     Prefs.clearWhitelistedFiles(this);
                     toast(R.string.settings_whitelist_done);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    dialog.dismiss();
+                }));
+        dialog.show();
+    }
+
+    private class WhitelistAdapter extends BaseAdapter {
+        private final List<String> paths;
+
+        WhitelistAdapter(List<String> paths) {
+            this.paths = paths;
+        }
+
+        @Override
+        public int getCount() {
+            return paths.size();
+        }
+
+        @Override
+        public String getItem(int position) {
+            return paths.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            LinearLayout row;
+            TextView name;
+            TextView path;
+            if (convertView == null) {
+                row = new LinearLayout(SettingsActivity.this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(dp(20), dp(10), dp(20), dp(10));
+                name = new TextView(SettingsActivity.this);
+                name.setTextSize(15);
+                name.setTextColor(Colors.text(SettingsActivity.this));
+                name.setMaxLines(1);
+                name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                path = new TextView(SettingsActivity.this);
+                path.setTextSize(11);
+                path.setTextColor(Colors.textDim(SettingsActivity.this));
+                path.setMaxLines(1);
+                path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                row.addView(name);
+                row.addView(path);
+                row.setTag(new TextView[]{name, path});
+            } else {
+                row = (LinearLayout) convertView;
+                TextView[] views = (TextView[]) row.getTag();
+                name = views[0];
+                path = views[1];
+            }
+            String fullPath = paths.get(position);
+            name.setText(new File(fullPath).getName());
+            path.setText(fullPath);
+            return row;
+        }
     }
 
     private void confirmResetStats() {
