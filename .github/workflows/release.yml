@@ -37,6 +37,7 @@ jobs:
           fi
           VERSION_CODE="$(git rev-list --count HEAD)"
           printf 'VERSION_NAME=%s\nVERSION_CODE=%s\n' "$VERSION_NAME" "$VERSION_CODE" > version.properties
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "ASSET=DiskUsageX-${VERSION_NAME}.apk" >> "$GITHUB_ENV"
           echo "Building DiskUsageX $VERSION_NAME ($VERSION_CODE)"
 
