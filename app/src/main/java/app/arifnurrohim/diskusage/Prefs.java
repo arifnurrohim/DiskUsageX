@@ -179,6 +179,41 @@ public final class Prefs {
         return result;
     }
 
+    public static Set<String> whitelistedFiles(Context context) {
+        String raw = p(context).getString("whitelisted_files", "");
+        Set<String> result = new LinkedHashSet<>();
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split("\n")) {
+                if (!part.isEmpty()) {
+                    result.add(part);
+                }
+            }
+        }
+        return result;
+    }
+
+    public static void setWhitelistedFiles(Context context, Set<String> paths) {
+        StringBuilder builder = new StringBuilder();
+        for (String path : paths) {
+            if (builder.length() > 0) {
+                builder.append('\n');
+            }
+            builder.append(path);
+        }
+        p(context).edit().putString("whitelisted_files", builder.toString()).apply();
+    }
+
+    public static void addWhitelistedFile(Context context, String path) {
+        Set<String> paths = whitelistedFiles(context);
+        if (paths.add(path)) {
+            setWhitelistedFiles(context, paths);
+        }
+    }
+
+    public static void clearWhitelistedFiles(Context context) {
+        p(context).edit().remove("whitelisted_files").apply();
+    }
+
     public static Set<String> excludedFolders(Context context) {
         String raw = p(context).getString("excluded_folders", "");
         Set<String> result = new LinkedHashSet<>();

@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -51,6 +52,7 @@ public class MainActivity extends BaseActivity {
     private Node mapCurrent;
     private Node folderCurrent;
     private Category typeFilter;
+    private boolean suppressClick;
     private long lastScanAt;
 
     private TreemapView treemap;
@@ -139,13 +141,22 @@ public class MainActivity extends BaseActivity {
             }
         });
         fileAdapter.setListener(this::updateSelectionBar);
-        filesList.setOnItemClickListener((parent, view, position, id) ->
-                openFile(fileAdapter.getItem(position)));
+        filesList.setOnItemClickListener((parent, view, position, id) -> {
+            if (suppressClick) {
+                suppressClick = false;
+                return;
+            }
+            openFile(fileAdapter.getItem(position));
+        });
         filesList.setOnItemLongClickListener((parent, view, position, id) -> {
             showFileDialog(fileAdapter.getItem(position));
             return true;
         });
         foldersList.setOnItemClickListener((parent, view, position, id) -> {
+            if (suppressClick) {
+                suppressClick = false;
+                return;
+            }
             Node node = folderAdapter.getItem(position);
             if (node.directory) {
                 folderCurrent = node;
@@ -201,6 +212,8 @@ public class MainActivity extends BaseActivity {
         }
         updateStorageSummary();
         applyMapSetting();
+        refreshFiles();
+        refreshFolders();
         if (scanAfterPermission && hasAccess()) {
             scanAfterPermission = false;
             scheduleAutoScan();
@@ -253,6 +266,8 @@ public class MainActivity extends BaseActivity {
         filesList.setAdapter(fileAdapter);
         foldersList.setAdapter(folderAdapter);
         typesList.setAdapter(typeAdapter);
+        setupWhitelistSwipe(filesList, fileAdapter::getItem);
+        setupWhitelistSwipe(foldersList, folderAdapter::getItem);
     }
 
     private void setupTabs() {
@@ -692,9 +707,13 @@ public class MainActivity extends BaseActivity {
         if (result == null) {
             return;
         }
+        Set<String> hidden = Prefs.whitelistedFiles(this);
         List<Node> files = new ArrayList<>();
         long filteredBytes = 0L;
         for (Node file : result.allFiles) {
+            if (hidden.contains(file.path)) {
+                continue;
+            }
             if (typeFilter == null || file.category == typeFilter) {
                 files.add(file);
                 filteredBytes += file.size;
@@ -715,6 +734,54 @@ public class MainActivity extends BaseActivity {
         updateFilesSortLabel();
     }
 
+    private void setupWhitelistSwipe(ListView list, java.util.function.IntFunction<Node> provider) {
+        list.setOnTouchListener(new View.OnTouchListener() {
+            private float downX;
+            private float downY;
+            private int downPosition = -1;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = event.getX();
+                        downY = event.getY();
+                        downPosition = list.pointToPosition((int) downX, (int) downY);
+                        suppressClick = false;
+                        return false;
+                    case MotionEvent.ACTION_UP:
+                        int position = downPosition;
+                        downPosition = -1;
+                        if (position < 0 || position >= list.getAdapter().getCount()) {
+                            return false;
+                        }
+                        float dx = event.getX() - downX;
+                        float dy = event.getY() - downY;
+                        if (Math.abs(dx) > dp(72) && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+                            Node node = provider.apply(position);
+                            if (node != null && !node.directory) {
+                                suppressClick = true;
+                                whitelistNode(node);
+                            }
+                        }
+                        return false;
+                    case MotionEvent.ACTION_CANCEL:
+                        downPosition = -1;
+                        return false;
+                    default:
+                        return false;
+                }
+            }
+        });
+    }
+
+    private void whitelistNode(Node node) {
+        Prefs.addWhitelistedFile(this, node.path);
+        refreshFiles();
+        refreshFolders();
+        toast(getString(R.string.whitelist_added, node.name));
+    }
+
     private void refreshFolders() {
         if (result == null || folderCurrent == null) {
             folderAdapter.setItems(Collections.emptyList());
@@ -723,6 +790,7 @@ public class MainActivity extends BaseActivity {
             foldersEmpty.setVisibility(View.GONE);
             return;
         }
+        Set<String> hidden = Prefs.whitelistedFiles(this);
         List<Node> dirs = new ArrayList<>();
         List<Node> files = new ArrayList<>();
         if (folderCurrent.children != null) {
@@ -731,7 +799,8 @@ public class MainActivity extends BaseActivity {
                     if (child.size > 0) {
                         dirs.add(child);
                     }
-                } else if (typeFilter == null || child.category == typeFilter) {
+                } else if (!hidden.contains(child.path)
+                        && (typeFilter == null || child.category == typeFilter)) {
                     files.add(child);
                 }
             }

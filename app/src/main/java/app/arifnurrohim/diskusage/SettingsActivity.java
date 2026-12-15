@@ -78,6 +78,8 @@ public class SettingsActivity extends BaseActivity {
 
         section(content, R.string.settings_data);
         addRow(content, R.string.settings_stats, R.string.settings_stats_sub, this::showStats);
+        addRow(content, R.string.settings_whitelist, R.string.settings_whitelist_sub,
+                this::confirmResetWhitelist);
         addRow(content, R.string.settings_reset_stats, R.string.settings_reset_stats_sub, this::confirmResetStats);
         addRow(content, R.string.settings_reset, R.string.settings_reset_sub, this::confirmResetAll);
 
@@ -574,6 +576,23 @@ public class SettingsActivity extends BaseActivity {
         labelView.setPadding(0, dp(2), 0, 0);
         tile.addView(labelView);
         return tile;
+    }
+
+    private void confirmResetWhitelist() {
+        int count = Prefs.whitelistedFiles(this).size();
+        if (count == 0) {
+            toast(R.string.settings_whitelist_empty);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_whitelist)
+                .setMessage(getString(R.string.settings_whitelist_confirm, count))
+                .setPositiveButton(R.string.reset, (dialog, which) -> {
+                    Prefs.clearWhitelistedFiles(this);
+                    toast(R.string.settings_whitelist_done);
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private void confirmResetStats() {

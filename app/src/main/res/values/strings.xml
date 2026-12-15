@@ -139,6 +139,12 @@
     <string name="settings_reset_stats">Reset statistics</string>
     <string name="settings_reset_stats_sub">Clear the usage counters</string>
     <string name="settings_reset_stats_confirm">Clear all usage statistics?</string>
+    <string name="settings_whitelist">Whitelisted files</string>
+    <string name="settings_whitelist_sub">Restore files hidden by swiping</string>
+    <string name="settings_whitelist_confirm">Show %1$d hidden files again?</string>
+    <string name="settings_whitelist_empty">No whitelisted files</string>
+    <string name="settings_whitelist_done">Whitelist cleared</string>
+    <string name="whitelist_added">%1$s hidden from lists</string>
     <string name="settings_reset_stats_done">Statistics cleared</string>
     <string name="settings_reset">Reset settings</string>
     <string name="settings_reset_sub">Restore all settings to defaults</string>
