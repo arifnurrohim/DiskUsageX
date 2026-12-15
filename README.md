@@ -1,5 +1,9 @@
 # Disk UsageX
 
+<p align="center">
+  <img src="docs/screenshots/og.png" alt="DiskUsageX — Android storage analyzer" width="720">
+</p>
+
 A fast, private disk usage analyzer for Android. Scan your storage, see what is taking up space, and clean it up — with no ads, no tracking, and no internet permission.
 
 Website: **https://arifnurrohim.my.id/diskusagex/**
@@ -11,6 +15,18 @@ Grab the latest APK from the [Releases](https://github.com/arifnurrohim/DiskUsag
 - Package: `app.arifnurrohim.diskusage`
 - Minimum Android: 8.0 (API 26)
 - Target Android: 16 (API 36)
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/files.png" alt="Files tab showing the largest files" width="250">
+  <img src="docs/screenshots/folders.png" alt="Folders tab showing subfolders and files in the current path" width="250">
+  <img src="docs/screenshots/types.png" alt="Types tab showing storage usage by file type" width="250">
+</p>
+
+- **Files**: biggest first, with size, full path, and checkboxes for bulk actions.
+- **Folders**: subfolders and files for the current path, with sizes and file counts.
+- **Types**: a size breakdown by group; tap a group to filter the file lists.
 
 ## Features
 
