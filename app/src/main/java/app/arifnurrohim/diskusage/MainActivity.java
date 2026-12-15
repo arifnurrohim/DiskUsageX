@@ -58,7 +58,7 @@ public class MainActivity extends BaseActivity {
     private ListView foldersList;
     private ListView typesList;
     private FileAdapter fileAdapter;
-    private NodeListAdapter folderAdapter;
+    private FolderContentAdapter folderAdapter;
     private TypeAdapter typeAdapter;
 
     private TextView topStorageText;
@@ -146,8 +146,21 @@ public class MainActivity extends BaseActivity {
             return true;
         });
         foldersList.setOnItemClickListener((parent, view, position, id) -> {
-            folderCurrent = folderAdapter.getItem(position);
-            refreshFolders();
+            Node node = folderAdapter.getItem(position);
+            if (node.directory) {
+                folderCurrent = node;
+                refreshFolders();
+            } else {
+                openFile(node);
+            }
+        });
+        foldersList.setOnItemLongClickListener((parent, view, position, id) -> {
+            Node node = folderAdapter.getItem(position);
+            if (node.directory) {
+                return false;
+            }
+            showFileDialog(node);
+            return true;
         });
         filesSort.setOnClickListener(this::showSortMenu);
         findViewById(R.id.types_show_all).setOnClickListener(v -> {
@@ -235,7 +248,7 @@ public class MainActivity extends BaseActivity {
         typesList = findViewById(R.id.types_list);
 
         fileAdapter = new FileAdapter(this);
-        folderAdapter = new NodeListAdapter(this);
+        folderAdapter = new FolderContentAdapter(this);
         typeAdapter = new TypeAdapter(this);
         filesList.setAdapter(fileAdapter);
         foldersList.setAdapter(folderAdapter);
@@ -711,18 +724,30 @@ public class MainActivity extends BaseActivity {
             return;
         }
         List<Node> dirs = new ArrayList<>();
+        List<Node> files = new ArrayList<>();
         if (folderCurrent.children != null) {
             for (Node child : folderCurrent.children) {
-                if (child.directory && child.size > 0) {
-                    dirs.add(child);
+                if (child.directory) {
+                    if (child.size > 0) {
+                        dirs.add(child);
+                    }
+                } else if (typeFilter == null || child.category == typeFilter) {
+                    files.add(child);
                 }
             }
         }
         Collections.sort(dirs, comparator());
-        folderAdapter.setItems(dirs);
-        foldersBreadcrumb.setText(pathLabel(folderCurrent));
+        Collections.sort(files, comparator());
+        List<Node> items = new ArrayList<>(dirs);
+        items.addAll(files);
+        folderAdapter.setItems(items);
+        String label = pathLabel(folderCurrent);
+        if (typeFilter != null) {
+            label = getString(R.string.folder_path_filtered, label, getString(typeFilter.labelRes));
+        }
+        foldersBreadcrumb.setText(label);
         foldersUp.setVisibility(folderCurrent == result.root ? View.GONE : View.VISIBLE);
-        foldersEmpty.setVisibility(dirs.isEmpty() ? View.VISIBLE : View.GONE);
+        foldersEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private String pathLabel(Node node) {

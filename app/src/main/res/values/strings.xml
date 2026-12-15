@@ -29,7 +29,7 @@
     <string name="apply">Apply</string>
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
-    <string name="folders_empty">No subfolders here.</string>
+    <string name="folders_empty">No files or folders here.</string>
     <string name="map_hint">Tap a folder to zoom in · tap a file for details</string>
 
     <string name="scan">Scan</string>
@@ -57,6 +57,7 @@
     <string name="show_all">Show all</string>
     <string name="last_scan">Last scan: %1$s</string>
     <string name="folder_subtitle">%1$s files</string>
+    <string name="folder_path_filtered">%1$s · %2$s</string>
     <string name="types_summary">%1$s types · %2$s</string>
     <string name="type_file_count">%1$d files</string>
 
