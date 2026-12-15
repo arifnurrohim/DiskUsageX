@@ -46,11 +46,14 @@ VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties | head -n1)"
 VERSION_NAME="${VERSION_NAME:-1.0.0}"
 VERSION_CODE="${VERSION_CODE:-1}"
 
-if [ -f "$ROOT/env_DiskUsage" ]; then
-    set -a
-    . "$ROOT/env_DiskUsage"
-    set +a
-fi
+for ENV_FILE in "$ROOT/env_DiskUsage" "$ROOT/env_diskusage"; do
+    if [ -f "$ENV_FILE" ]; then
+        set -a
+        . "$ENV_FILE"
+        set +a
+        break
+    fi
+done
 
 rm -rf "$ROOT/build"
 mkdir -p "$ROOT/build/res" "$ROOT/build/gen" "$ROOT/build/classes" "$ROOT/build/dex"
@@ -98,12 +101,17 @@ fi
 echo "Aligning..."
 "$BT/zipalign" -f 4 build/app-unsigned.apk build/app-aligned.apk
 
-if [ -n "${KEYSTORE:-}" ] && [ -f "$ROOT/$KEYSTORE" ] \
+KS_PATH="${KEYSTORE:-}"
+case "$KS_PATH" in
+    /*) ;;
+    *) KS_PATH="$ROOT/$KS_PATH" ;;
+esac
+if [ -n "${KEYSTORE:-}" ] && [ -f "$KS_PATH" ] \
         && [ -n "${STORE_PASS:-}" ] && [ -n "${KEY_ALIAS:-}" ]; then
     echo "Signing with $KEYSTORE..."
     KEY_PASS="${KEY_PASS:-$STORE_PASS}"
     "$BT/apksigner" sign \
-        --ks "$ROOT/$KEYSTORE" \
+        --ks "$KS_PATH" \
         --ks-pass "pass:$STORE_PASS" \
         --key-pass "pass:$KEY_PASS" \
         --ks-key-alias "$KEY_ALIAS" \

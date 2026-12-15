@@ -3,3 +3,7 @@ ref/
 .gradle/
 *.iml
 local.properties
+env_diskusage
+env_DiskUsage
+*.keystore
+*.jks
