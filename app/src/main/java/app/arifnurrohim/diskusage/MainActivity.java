@@ -739,6 +739,7 @@ public class MainActivity extends BaseActivity {
             private float downX;
             private float downY;
             private int downPosition = -1;
+            private View downChild;
 
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -747,26 +748,66 @@ public class MainActivity extends BaseActivity {
                         downX = event.getX();
                         downY = event.getY();
                         downPosition = list.pointToPosition((int) downX, (int) downY);
+                        downChild = downPosition < 0 ? null
+                                : list.getChildAt(downPosition - list.getFirstVisiblePosition());
                         suppressClick = false;
                         return false;
-                    case MotionEvent.ACTION_UP:
-                        int position = downPosition;
-                        downPosition = -1;
-                        if (position < 0 || position >= list.getAdapter().getCount()) {
-                            return false;
-                        }
-                        float dx = event.getX() - downX;
-                        float dy = event.getY() - downY;
-                        if (Math.abs(dx) > dp(72) && Math.abs(dx) > Math.abs(dy) * 1.5f) {
-                            Node node = provider.apply(position);
-                            if (node != null && !node.directory) {
-                                suppressClick = true;
-                                whitelistNode(node);
+                    case MotionEvent.ACTION_MOVE:
+                        if (downChild != null && downPosition >= 0
+                                && downPosition < list.getAdapter().getCount()
+                                && !provider.apply(downPosition).directory) {
+                            float moveX = event.getX() - downX;
+                            float moveY = event.getY() - downY;
+                            if (Math.abs(moveX) > Math.abs(moveY)) {
+                                downChild.setTranslationX(moveX);
                             }
                         }
                         return false;
-                    case MotionEvent.ACTION_CANCEL:
+                    case MotionEvent.ACTION_UP:
+                        int position = downPosition;
+                        View child = downChild;
                         downPosition = -1;
+                        downChild = null;
+                        float dx = event.getX() - downX;
+                        float dy = event.getY() - downY;
+                        boolean swiped = position >= 0 && position < list.getAdapter().getCount()
+                                && Math.abs(dx) > dp(72) && Math.abs(dx) > Math.abs(dy) * 1.5f;
+                        Node node = swiped ? provider.apply(position) : null;
+                        if (node != null && node.directory) {
+                            node = null;
+                            swiped = false;
+                        }
+                        if (child == null) {
+                            if (node != null) {
+                                suppressClick = true;
+                                whitelistNode(node);
+                            }
+                            return false;
+                        }
+                        final Node target = node;
+                        if (target != null) {
+                            suppressClick = true;
+                            float endX = (dx >= 0 ? 1 : -1) * list.getWidth();
+                            child.animate()
+                                    .translationX(endX)
+                                    .alpha(0f)
+                                    .setDuration(180)
+                                    .withEndAction(() -> {
+                                        child.setTranslationX(0f);
+                                        child.setAlpha(1f);
+                                        whitelistNode(target);
+                                    })
+                                    .start();
+                        } else {
+                            child.animate().translationX(0f).setDuration(120).start();
+                        }
+                        return false;
+                    case MotionEvent.ACTION_CANCEL:
+                        if (downChild != null) {
+                            downChild.animate().translationX(0f).setDuration(120).start();
+                        }
+                        downPosition = -1;
+                        downChild = null;
                         return false;
                     default:
                         return false;
