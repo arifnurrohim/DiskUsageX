@@ -86,6 +86,12 @@ public final class ScanCache {
         }
     }
 
+    public static void clear(Context context) {
+        if (context != null) {
+            file(context).delete();
+        }
+    }
+
     public static Cached load(Context context) {
         if (context == null) {
             return null;

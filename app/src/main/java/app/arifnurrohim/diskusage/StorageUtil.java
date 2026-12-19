@@ -38,7 +38,6 @@ public final class StorageUtil {
         String internal = Environment.getExternalStorageDirectory().getAbsolutePath();
 
         if (Prefs.enableRoot(context)) {
-            addRoot(result, seen, new Storage(context.getString(R.string.storage_root), "/", false, false));
             addRoot(result, seen, new Storage(context.getString(R.string.storage_termux),
                     "/data/data/com.termux/files/home", false, false));
         }

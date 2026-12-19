@@ -143,6 +143,23 @@ public final class Scanner {
         Deque<Node> stack = new ArrayDeque<>();
         Set<String> visited = new HashSet<>();
 
+        for (StorageUtil.Storage storage : storages) {
+            String name = storage.label == null || storage.label.isEmpty() ? storage.path : storage.label;
+            Node root = new Node(name, storage.path, true);
+            result.root.addChild(root);
+            result.storageRoots.add(root);
+            nodes.add(root);
+            result.folderCount++;
+            String canonical;
+            try {
+                canonical = new File(storage.path).getCanonicalPath();
+            } catch (Exception e) {
+                canonical = storage.path;
+            }
+            visited.add(canonical);
+            stack.push(root);
+        }
+
         try {
             while (!stack.isEmpty() && !cancelled) {
                 Node dir = stack.pop();

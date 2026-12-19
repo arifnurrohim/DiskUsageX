@@ -24,6 +24,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -341,6 +342,9 @@ public class MainActivity extends BaseActivity {
     }
 
     private boolean hasAccess() {
+        if (Prefs.enableRoot(this)) {
+            return true;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return Environment.isExternalStorageManager();
         }
@@ -615,6 +619,17 @@ public class MainActivity extends BaseActivity {
             }
             runOnUiThread(() -> {
                 if (isFinishing() || result != null || scanning) {
+                    return;
+                }
+                Set<String> cachedPaths = new HashSet<>();
+                for (Node node : cached.result.storageRoots) {
+                    cachedPaths.add(node.path);
+                }
+                if (!cachedPaths.equals(selectedStorages)) {
+                    ScanCache.clear(getApplicationContext());
+                    if (hasAccess()) {
+                        startScan();
+                    }
                     return;
                 }
                 result = cached.result;
