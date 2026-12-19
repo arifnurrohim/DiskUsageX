@@ -390,34 +390,32 @@ public class SettingsActivity extends BaseActivity {
         if (startPath == null) {
             startPath = storages.get(0).path;
         }
-        showPickerFor(new File(startPath), new File(startPath), include);
+        File pickerRoot = Prefs.enableRoot(this) ? new File("/") : new File(startPath);
+        showPickerFor(pickerRoot, new File(startPath), include);
     }
 
     private void showPickerFor(final File root, final File current, final boolean include) {
-        final File[] all = current.listFiles();
-        final List<File> dirs = new ArrayList<>();
-        if (all != null) {
-            for (File file : all) {
-                if (file.isDirectory()) {
-                    dirs.add(file);
-                }
+        final List<RootFile.Entry> dirs = new ArrayList<>();
+        for (RootFile.Entry entry : RootFile.list(this, current)) {
+            if (entry.directory) {
+                dirs.add(entry);
             }
         }
-        Collections.sort(dirs, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        Collections.sort(dirs, (a, b) -> a.name.compareToIgnoreCase(b.name));
         final List<String> entries = new ArrayList<>();
         entries.add(getString(R.string.select_this_folder));
         final boolean canGoUp = !current.getAbsolutePath().equals(root.getAbsolutePath());
         if (canGoUp) {
             entries.add(getString(R.string.up));
         }
-        for (File dir : dirs) {
-            entries.add(dir.getName() + "/");
+        for (RootFile.Entry dir : dirs) {
+            entries.add(dir.name + "/");
         }
         new AlertDialog.Builder(this)
                 .setTitle(current.getAbsolutePath())
                 .setItems(entries.toArray(new String[0]), (dialog, which) -> {
                     if (which == 0) {
-                        if (!canGoUp) {
+                        if (!canGoUp && !Prefs.enableRoot(this)) {
                             toast(include ? R.string.included_root_warning : R.string.excluded_root_warning);
                             return;
                         }
@@ -428,10 +426,13 @@ public class SettingsActivity extends BaseActivity {
                         toast(getString(include ? R.string.included_added : R.string.excluded_added, path));
                         showRuleDialog(include);
                     } else if (canGoUp && which == 1) {
-                        showPickerFor(root, current.getParentFile(), include);
+                        File parent = current.getParentFile();
+                        if (parent != null) {
+                            showPickerFor(root, parent, include);
+                        }
                     } else {
                         int index = which - (canGoUp ? 2 : 1);
-                        showPickerFor(root, dirs.get(index), include);
+                        showPickerFor(root, new File(dirs.get(index).path), include);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)

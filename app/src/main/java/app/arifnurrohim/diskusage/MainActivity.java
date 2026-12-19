@@ -181,6 +181,7 @@ public class MainActivity extends BaseActivity {
             }
             Node node = folderAdapter.getItem(position);
             if (node.directory) {
+                loadFolderChildren(node);
                 folderCurrent = node;
                 refreshFolders();
             } else {
@@ -563,7 +564,7 @@ public class MainActivity extends BaseActivity {
             }
         };
 
-        scanner = new Scanner(selected, Prefs.scanHiddenFiles(this), Prefs.scanHiddenFolders(this),
+        scanner = new Scanner(this, selected, Prefs.scanHiddenFiles(this), Prefs.scanHiddenFolders(this),
                 enabled, Prefs.excludedFolders(this), Prefs.includedFolders(this), listener);
         scanThread = new Thread(scanner::scan, "disk-usage-scan");
         scanThread.start();
@@ -872,7 +873,8 @@ public class MainActivity extends BaseActivity {
         if (folderCurrent.children != null) {
             for (Node child : folderCurrent.children) {
                 if (child.directory) {
-                    if (child.size > 0 && matches(child, query)) {
+                    if ((child.size > 0 || (Prefs.enableRoot(this) && "/".equals(child.path)))
+                            && matches(child, query)) {
                         dirs.add(child);
                     }
                 } else if (!hidden.contains(child.path)
@@ -903,6 +905,45 @@ public class MainActivity extends BaseActivity {
         }
         return node.name.toLowerCase().contains(query)
                 || node.path.toLowerCase().contains(query);
+    }
+
+    private void loadFolderChildren(Node node) {
+        if (result == null || node.children != null || !Prefs.enableRoot(this)) {
+            return;
+        }
+        long bytes = 0L;
+        int count = 0;
+        for (RootFile.Entry entry : RootFile.list(this, new File(node.path))) {
+            if (!Prefs.scanHiddenFiles(this) && entry.name.startsWith(".")) {
+                continue;
+            }
+            if (!Prefs.scanHiddenFolders(this) && entry.directory && entry.name.startsWith(".")) {
+                continue;
+            }
+            Node child = new Node(entry.name, entry.path, entry.directory);
+            child.size = entry.size;
+            child.modified = entry.modified;
+            if (entry.directory) {
+                child.fileCount = 0;
+            } else {
+                child.fileCount = 1;
+                child.category = Category.of(entry.name);
+                if (result.allFiles.add(child)) {
+                    bytes += child.size;
+                    count++;
+                }
+            }
+            node.addChild(child);
+            if (entry.directory) {
+                result.folderCount++;
+            }
+        }
+        for (Node cursor = node; cursor != null; cursor = cursor.parent) {
+            cursor.size += bytes;
+            cursor.fileCount += count;
+        }
+        result.fileCount += count;
+        result.totalBytes += bytes;
     }
 
     private String pathLabel(Node node) {
@@ -1205,8 +1246,7 @@ public class MainActivity extends BaseActivity {
         int deleted = 0;
         long freed = 0L;
         for (Node node : nodes) {
-            File file = new File(node.path);
-            if (file.delete()) {
+            if (RootFile.delete(this, node.path)) {
                 deleted++;
                 freed += node.size;
                 result.allFiles.remove(node);

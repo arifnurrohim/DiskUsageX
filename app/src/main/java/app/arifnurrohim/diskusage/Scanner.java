@@ -1,5 +1,7 @@
 package app.arifnurrohim.diskusage;
 
+import android.content.Context;
+
 import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -31,6 +33,7 @@ public final class Scanner {
 
     private static final int MAX_DEPTH = 64;
 
+    private final Context context;
     private final List<StorageUtil.Storage> storages;
     private final boolean hiddenFiles;
     private final boolean hiddenFolders;
@@ -46,9 +49,10 @@ public final class Scanner {
     private long lastProgress;
     private String progressPath = "";
 
-    public Scanner(List<StorageUtil.Storage> storages, boolean hiddenFiles, boolean hiddenFolders,
-                   Set<Category> enabled, Set<String> excludedFolders, Set<String> includedFolders,
-                   Listener listener) {
+    public Scanner(Context context, List<StorageUtil.Storage> storages, boolean hiddenFiles,
+                   boolean hiddenFolders, Set<Category> enabled, Set<String> excludedFolders,
+                   Set<String> includedFolders, Listener listener) {
+        this.context = context;
         this.storages = storages;
         this.hiddenFiles = hiddenFiles;
         this.hiddenFolders = hiddenFolders;
@@ -139,7 +143,11 @@ public final class Scanner {
         Deque<Node> stack = new ArrayDeque<>();
         Set<String> visited = new HashSet<>();
 
+        boolean rootSelected = false;
         for (StorageUtil.Storage storage : storages) {
+            if ("/".equals(storage.path)) {
+                rootSelected = true;
+            }
             String name = storage.label == null || storage.label.isEmpty() ? storage.path : storage.label;
             Node root = new Node(name, storage.path, true);
             result.root.addChild(root);
@@ -156,29 +164,51 @@ public final class Scanner {
             stack.push(root);
         }
 
+        if (Prefs.enableRoot(context) && !rootSelected) {
+            Node browse = new Node(context.getString(R.string.storage_root), "/", true);
+            result.root.addChild(browse);
+            result.folderCount++;
+            for (RootFile.Entry child : RootFile.list(context, new File("/"))) {
+                if (!hiddenFolders && child.name.startsWith(".")) {
+                    continue;
+                }
+                Node node = new Node(child.name, child.path, child.directory);
+                node.size = child.size;
+                node.modified = child.modified;
+                if (child.directory) {
+                    node.fileCount = 0;
+                    result.folderCount++;
+                } else {
+                    node.fileCount = 1;
+                    node.category = Category.of(child.name);
+                    result.allFiles.add(node);
+                    result.fileCount++;
+                    result.totalBytes += child.size;
+                }
+                browse.addChild(node);
+                nodes.add(node);
+            }
+        }
+
         try {
             while (!stack.isEmpty() && !cancelled) {
                 Node dir = stack.pop();
                 if (dir.depth >= MAX_DEPTH) {
                     continue;
                 }
-                File folder = new File(dir.path);
-                File[] children = folder.listFiles();
                 progress(dir.path);
-                if (children == null) {
-                    continue;
-                }
-                for (File file : children) {
+                List<RootFile.Entry> children = RootFile.list(context, new File(dir.path));
+                for (RootFile.Entry file : children) {
                     if (cancelled) {
                         break;
                     }
-                    String name = file.getName();
-                    boolean isDirectory = file.isDirectory();
+                    String name = file.name;
+                    boolean isDirectory = file.directory;
                     if (isDirectory) {
                         if (!hiddenFolders && name.startsWith(".")) {
                             continue;
                         }
-                        String dirPath = file.getAbsolutePath();
+                        String dirPath = file.path;
                         if (isExcluded(dirPath)) {
                             continue;
                         }
@@ -192,7 +222,7 @@ public final class Scanner {
                         result.folderCount++;
                         String canonical;
                         try {
-                            canonical = file.getCanonicalPath();
+                            canonical = new File(file.path).getCanonicalPath();
                         } catch (Exception e) {
                             canonical = child.path;
                         }
@@ -203,22 +233,22 @@ public final class Scanner {
                         if (!hiddenFiles && name.startsWith(".")) {
                             continue;
                         }
-                        if (!isIncluded(file.getAbsolutePath())) {
+                        if (!isIncluded(file.path)) {
                             continue;
                         }
                         Category category = Category.of(name);
                         if (!enabled.contains(category)) {
                             continue;
                         }
-                        long length = file.length();
+                        long length = file.size;
                         if (length < 0) {
                             length = 0;
                         }
-                        Node child = new Node(name, file.getAbsolutePath(), false);
+                        Node child = new Node(name, file.path, false);
                         child.depth = dir.depth + 1;
                         child.size = length;
                         child.fileCount = 1;
-                        child.modified = file.lastModified();
+                        child.modified = file.modified;
                         child.category = category;
                         dir.addChild(child);
                         nodes.add(child);
@@ -228,7 +258,7 @@ public final class Scanner {
                         progressBytes = result.totalBytes;
                     }
                     progressFiles = result.fileCount;
-                    progress(file.getAbsolutePath());
+                    progress(file.path);
                 }
             }
 
