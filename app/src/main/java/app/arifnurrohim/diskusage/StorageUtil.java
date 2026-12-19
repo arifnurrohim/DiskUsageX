@@ -37,6 +37,10 @@ public final class StorageUtil {
         Set<String> seen = new HashSet<>();
         String internal = Environment.getExternalStorageDirectory().getAbsolutePath();
 
+        if (Prefs.enableRoot(context)) {
+            add(result, seen, new Storage(context.getString(R.string.storage_root), "/", false, false));
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             StorageManager manager = (StorageManager) context.getSystemService(Context.STORAGE_SERVICE);
             if (manager != null) {

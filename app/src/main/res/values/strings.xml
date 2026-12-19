@@ -25,6 +25,9 @@
     <string name="storages_count">%1$d storages</string>
     <string name="summary_format">%1$s · %2$s free of %3$s · %4$s used</string>
     <string name="select_storages">Select storages</string>
+    <string name="storage_root">Root (/)</string>
+    <string name="settings_root">Root access</string>
+    <string name="settings_root_sub">Show / in storage picker and scans (needs root permission)</string>
     <string name="pick_one_storage">Pick at least one storage</string>
     <string name="apply">Apply</string>
     <string name="cancel">Cancel</string>

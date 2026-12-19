@@ -232,6 +232,9 @@ public class MainActivity extends BaseActivity {
             recreate();
             return;
         }
+        storages.clear();
+        storages.addAll(StorageUtil.list(this));
+        validateStorageSelection();
         updateStorageSummary();
         applyMapSetting();
         refreshFiles();

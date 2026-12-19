@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.0] - 2026-12-20
+
+### Added
+- Optional root access setting (off by default) that adds the `/` filesystem to Select storages and the folder picker
+
 ## [1.2.0] - 2026-12-20
 
 ### Added

@@ -59,6 +59,8 @@ public class SettingsActivity extends BaseActivity {
         section(content, R.string.settings_scanning);
         addSwitchRow(content, R.string.settings_scan_on_launch, R.string.settings_scan_on_launch_sub,
                 Prefs.scanOnLaunch(this), (button, checked) -> Prefs.setScanOnLaunch(this, checked));
+        addSwitchRow(content, R.string.settings_root, R.string.settings_root_sub,
+                Prefs.enableRoot(this), (button, checked) -> Prefs.setEnableRoot(this, checked));
         addSwitchRow(content, R.string.settings_hidden_files, R.string.settings_hidden_files_sub,
                 Prefs.scanHiddenFiles(this), (button, checked) -> Prefs.setScanHiddenFiles(this, checked));
         addSwitchRow(content, R.string.settings_hidden_folders, R.string.settings_hidden_folders_sub,
