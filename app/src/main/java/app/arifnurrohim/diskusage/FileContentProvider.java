@@ -1,6 +1,7 @@
 package app.arifnurrohim.diskusage;
 
 import android.content.ContentProvider;
+import android.content.Context;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
@@ -46,10 +47,17 @@ public class FileContentProvider extends ContentProvider {
             throw new FileNotFoundException("Missing path");
         }
         File file = new File(path);
-        if (!file.exists() || !file.isFile()) {
-            throw new FileNotFoundException(path);
+        if (file.exists() && file.isFile()) {
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
         }
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        Context context = getContext();
+        if (context != null && Prefs.enableRoot(context)) {
+            File copy = RootFile.copyToCache(context, path);
+            if (copy != null) {
+                return ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY);
+            }
+        }
+        throw new FileNotFoundException(path);
     }
 
     @Override

@@ -95,6 +95,26 @@ public final class RootFile {
         return result;
     }
 
+    public static File copyToCache(Context context, String path) {
+        if (!available(context)) {
+            return null;
+        }
+        File cache = context.getCacheDir();
+        File[] old = cache.listFiles((dir, name) -> name.startsWith("root_open_"));
+        if (old != null) {
+            for (File file : old) {
+                file.delete();
+            }
+        }
+        File output = new File(cache, "root_open_" + System.currentTimeMillis());
+        ExecResult result = exec("cp -- " + quote(path) + " " + quote(output.getAbsolutePath()));
+        if (result.exit != 0 || !output.exists()) {
+            output.delete();
+            return null;
+        }
+        return output;
+    }
+
     public static boolean delete(Context context, String path) {
         File file = new File(path);
         if (file.delete()) {
