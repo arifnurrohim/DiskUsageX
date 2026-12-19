@@ -40,7 +40,7 @@ public final class StorageUtil {
         if (Prefs.enableRoot(context)) {
             addRoot(result, seen, new Storage(context.getString(R.string.storage_root), "/", false, false));
             addRoot(result, seen, new Storage(context.getString(R.string.storage_termux),
-                    "/data/data/com.termux", false, false));
+                    "/data/data/com.termux/files/home", false, false));
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

@@ -4,7 +4,7 @@
 
 ### Added
 - Optional root access setting (off by default) that adds the `/` filesystem to Select storages and the folder picker
-- Termux data (`/data/data/com.termux`) added to Select storages when root access is enabled
+- Termux home (`/data/data/com.termux/files/home`) added to Select storages when root access is enabled
 
 ## [1.2.0] - 2026-12-20
 
