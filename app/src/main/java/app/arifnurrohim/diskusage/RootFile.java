@@ -100,9 +100,12 @@ public final class RootFile {
         Map<String, Entry> stats = statEntries(context, paths);
         for (String path : paths) {
             Entry entry = stats.get(path);
-            if (entry != null) {
-                result.add(entry);
+            if (entry == null) {
+                File file = new File(path);
+                entry = new Entry(file.getName(), path, file.isDirectory(),
+                        file.isDirectory() ? 4096L : 0L, file.lastModified());
             }
+            result.add(entry);
         }
         return result;
     }
@@ -150,9 +153,6 @@ public final class RootFile {
                 command.append(' ').append(quote(paths.get(i)));
             }
             ExecResult output = exec(command.toString());
-            if (output.exit != 0) {
-                continue;
-            }
             for (String line : output.lines) {
                 String[] parts = line.split("\t", 4);
                 if (parts.length < 4) {
