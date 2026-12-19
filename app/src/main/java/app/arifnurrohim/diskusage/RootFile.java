@@ -117,7 +117,7 @@ public final class RootFile {
         if (!available(context)) {
             return false;
         }
-        return exec("test -e -- " + quote(path)).exit == 0;
+        return exec("test -e " + quote(path)).exit == 0;
     }
 
     public static File copyToCache(Context context, String path) {

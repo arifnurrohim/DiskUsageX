@@ -38,11 +38,9 @@ public final class StorageUtil {
         String internal = Environment.getExternalStorageDirectory().getAbsolutePath();
 
         if (Prefs.enableRoot(context)) {
-            add(result, seen, new Storage(context.getString(R.string.storage_root), "/", false, false));
-            String termux = "/data/data/com.termux";
-            if (RootFile.exists(context, termux)) {
-                add(result, seen, new Storage(context.getString(R.string.storage_termux), termux, false, false));
-            }
+            addRoot(result, seen, new Storage(context.getString(R.string.storage_root), "/", false, false));
+            addRoot(result, seen, new Storage(context.getString(R.string.storage_termux),
+                    "/data/data/com.termux", false, false));
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -89,6 +87,19 @@ public final class StorageUtil {
             }
         }
         return result;
+    }
+
+    private static boolean addRoot(List<Storage> result, Set<String> seen, Storage storage) {
+        if (storage.path == null || storage.path.isEmpty() || !seen.add(storage.path)) {
+            return false;
+        }
+        for (Storage existing : result) {
+            if (existing.path.equals(storage.path)) {
+                return false;
+            }
+        }
+        result.add(storage);
+        return true;
     }
 
     private static boolean add(List<Storage> result, Set<String> seen, Storage storage) {
