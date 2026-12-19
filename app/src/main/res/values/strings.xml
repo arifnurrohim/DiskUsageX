@@ -26,6 +26,7 @@
     <string name="summary_format">%1$s · %2$s free of %3$s · %4$s used</string>
     <string name="select_storages">Select storages</string>
     <string name="storage_root">Root (/)</string>
+    <string name="storage_termux">Termux data</string>
     <string name="settings_root">Root access</string>
     <string name="settings_root_sub">Show / in storage picker and scans (needs root permission)</string>
     <string name="root_unavailable">Root shell unavailable; grant su access to the app</string>

@@ -110,6 +110,16 @@ public final class RootFile {
         return result;
     }
 
+    public static boolean exists(Context context, String path) {
+        if (new File(path).exists()) {
+            return true;
+        }
+        if (!available(context)) {
+            return false;
+        }
+        return exec("test -e -- " + quote(path)).exit == 0;
+    }
+
     public static File copyToCache(Context context, String path) {
         if (!available(context)) {
             return null;

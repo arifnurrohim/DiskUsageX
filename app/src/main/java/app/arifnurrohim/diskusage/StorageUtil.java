@@ -39,6 +39,10 @@ public final class StorageUtil {
 
         if (Prefs.enableRoot(context)) {
             add(result, seen, new Storage(context.getString(R.string.storage_root), "/", false, false));
+            String termux = "/data/data/com.termux";
+            if (RootFile.exists(context, termux)) {
+                add(result, seen, new Storage(context.getString(R.string.storage_termux), termux, false, false));
+            }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
