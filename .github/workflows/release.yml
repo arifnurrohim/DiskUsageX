@@ -100,7 +100,7 @@ jobs:
             gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
           else
             gh release create "$TAG" \
-              "$ASSET#DiskUsageX ${VERSION_NAME} APK" \
+              "$ASSET#$(basename "$ASSET")" \
               "$ASSET.sha256#SHA-256 checksum" \
               --title "DiskUsageX ${VERSION_NAME}" \
               --notes-file "$NOTES" \

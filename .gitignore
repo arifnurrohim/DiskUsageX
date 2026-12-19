@@ -7,3 +7,4 @@ env_diskusage
 env_DiskUsage
 *.keystore
 *.jks
+*.apk
