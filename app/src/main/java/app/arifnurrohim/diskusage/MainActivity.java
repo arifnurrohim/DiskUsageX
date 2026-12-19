@@ -181,7 +181,7 @@ public class MainActivity extends BaseActivity {
             }
             Node node = folderAdapter.getItem(position);
             if (node.directory) {
-                loadFolderChildren(node);
+                loadFolderChildrenAsync(node);
                 folderCurrent = node;
                 refreshFolders();
             } else {
@@ -907,43 +907,57 @@ public class MainActivity extends BaseActivity {
                 || node.path.toLowerCase().contains(query);
     }
 
-    private void loadFolderChildren(Node node) {
+    private void loadFolderChildrenAsync(Node node) {
         if (result == null || node.children != null || !Prefs.enableRoot(this)) {
             return;
         }
-        long bytes = 0L;
-        int count = 0;
-        for (RootFile.Entry entry : RootFile.list(this, new File(node.path))) {
-            if (!Prefs.scanHiddenFiles(this) && entry.name.startsWith(".")) {
-                continue;
-            }
-            if (!Prefs.scanHiddenFolders(this) && entry.directory && entry.name.startsWith(".")) {
-                continue;
-            }
-            Node child = new Node(entry.name, entry.path, entry.directory);
-            child.size = entry.size;
-            child.modified = entry.modified;
-            if (entry.directory) {
-                child.fileCount = 0;
-            } else {
-                child.fileCount = 1;
-                child.category = Category.of(entry.name);
-                if (result.allFiles.add(child)) {
-                    bytes += child.size;
-                    count++;
+        if (!RootFile.available(this)) {
+            toast(R.string.root_unavailable);
+            return;
+        }
+        node.children = new ArrayList<>();
+        final File folder = new File(node.path);
+        new Thread(() -> {
+            final List<RootFile.Entry> entries = RootFile.list(this, folder);
+            runOnUiThread(() -> {
+                if (isFinishing() || result == null) {
+                    return;
                 }
-            }
-            node.addChild(child);
-            if (entry.directory) {
-                result.folderCount++;
-            }
-        }
-        for (Node cursor = node; cursor != null; cursor = cursor.parent) {
-            cursor.size += bytes;
-            cursor.fileCount += count;
-        }
-        result.fileCount += count;
-        result.totalBytes += bytes;
+                long bytes = 0L;
+                int count = 0;
+                for (RootFile.Entry entry : entries) {
+                    if (!Prefs.scanHiddenFiles(this) && entry.name.startsWith(".")) {
+                        continue;
+                    }
+                    if (!Prefs.scanHiddenFolders(this) && entry.directory && entry.name.startsWith(".")) {
+                        continue;
+                    }
+                    Node child = new Node(entry.name, entry.path, entry.directory);
+                    child.size = entry.size;
+                    child.modified = entry.modified;
+                    if (entry.directory) {
+                        child.fileCount = 0;
+                        result.folderCount++;
+                    } else {
+                        child.fileCount = 1;
+                        child.category = Category.of(entry.name);
+                        if (result.allFiles.add(child)) {
+                            bytes += child.size;
+                            count++;
+                        }
+                    }
+                    node.addChild(child);
+                }
+                for (Node cursor = node; cursor != null; cursor = cursor.parent) {
+                    cursor.size += bytes;
+                    cursor.fileCount += count;
+                }
+                result.fileCount += count;
+                result.totalBytes += bytes;
+                refreshFolders();
+                updateStorageSummary();
+            });
+        }, "folder-load").start();
     }
 
     private String pathLabel(Node node) {

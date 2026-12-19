@@ -7,7 +7,9 @@ import java.io.File;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public final class RootFile {
@@ -63,14 +65,19 @@ public final class RootFile {
         File[] files = dir.listFiles();
         boolean root = available(context);
         if (files != null) {
+            List<String> statPaths = new ArrayList<>();
+            for (File file : files) {
+                if (root && !file.canRead()) {
+                    statPaths.add(file.getAbsolutePath());
+                }
+            }
+            Map<String, Entry> stats = statEntries(context, statPaths);
             for (File file : files) {
                 Entry entry = new Entry(file.getName(), file.getAbsolutePath(),
                         file.isDirectory(), file.length(), file.lastModified());
-                if (root && !file.canRead()) {
-                    Entry stat = statEntry(context, entry.path, entry.name);
-                    if (stat != null) {
-                        entry = stat;
-                    }
+                Entry stat = stats.get(entry.path);
+                if (stat != null) {
+                    entry = stat;
                 }
                 result.add(entry);
             }
@@ -83,11 +90,16 @@ public final class RootFile {
         if (names.exit != 0) {
             return result;
         }
+        List<String> paths = new ArrayList<>();
         for (String name : names.lines) {
             if (name.isEmpty() || ".".equals(name) || "..".equals(name)) {
                 continue;
             }
-            Entry entry = statEntry(context, new File(dir, name).getAbsolutePath(), name);
+            paths.add(new File(dir, name).getAbsolutePath());
+        }
+        Map<String, Entry> stats = statEntries(context, paths);
+        for (String path : paths) {
+            Entry entry = stats.get(path);
             if (entry != null) {
                 result.add(entry);
             }
@@ -126,23 +138,38 @@ public final class RootFile {
         return exec("rm -f -- " + quote(path)).exit == 0;
     }
 
-    private static Entry statEntry(Context context, String path, String name) {
-        ExecResult result = exec("stat -c '%F\t%s\t%Y' -- " + quote(path));
-        if (result.exit != 0 || result.lines.isEmpty()) {
-            return null;
+    private static Map<String, Entry> statEntries(Context context, List<String> paths) {
+        Map<String, Entry> result = new HashMap<>();
+        if (paths.isEmpty()) {
+            return result;
         }
-        String[] parts = result.lines.get(0).split("\t");
-        if (parts.length < 3) {
-            return null;
+        for (int start = 0; start < paths.size(); start += 80) {
+            int end = Math.min(start + 80, paths.size());
+            StringBuilder command = new StringBuilder("stat -c '%n\t%F\t%s\t%Y' --");
+            for (int i = start; i < end; i++) {
+                command.append(' ').append(quote(paths.get(i)));
+            }
+            ExecResult output = exec(command.toString());
+            if (output.exit != 0) {
+                continue;
+            }
+            for (String line : output.lines) {
+                String[] parts = line.split("\t", 4);
+                if (parts.length < 4) {
+                    continue;
+                }
+                long size = 0L;
+                long modified = 0L;
+                try {
+                    size = Long.parseLong(parts[2]);
+                    modified = Long.parseLong(parts[3]);
+                } catch (NumberFormatException ignored) {
+                }
+                result.put(parts[0], new Entry(new File(parts[0]).getName(), parts[0],
+                        parts[1].startsWith("directory"), size, modified));
+            }
         }
-        long size = 0L;
-        long modified = 0L;
-        try {
-            size = Long.parseLong(parts[1]);
-            modified = Long.parseLong(parts[2]);
-        } catch (NumberFormatException ignored) {
-        }
-        return new Entry(name, path, parts[0].startsWith("directory"), size, modified);
+        return result;
     }
 
     private static String quote(String value) {
