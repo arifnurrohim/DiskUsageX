@@ -33,10 +33,12 @@ public final class RootFile {
     private static final class ExecResult {
         final int exit;
         final List<String> lines;
+        final String stderr;
 
-        ExecResult(int exit, List<String> lines) {
+        ExecResult(int exit, List<String> lines, String stderr) {
             this.exit = exit;
             this.lines = lines;
+            this.stderr = stderr;
         }
     }
 
@@ -192,8 +194,9 @@ public final class RootFile {
     private static ExecResult exec(String command) {
         Process process = null;
         try {
-            process = Runtime.getRuntime().exec(new String[]{"su", "-c", command});
+            process = Runtime.getRuntime().exec(new String[]{"su", "-mm", "-c", command});
             List<String> lines = new ArrayList<>();
+            StringBuilder stderr = new StringBuilder();
             BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream()));
             String line;
@@ -201,16 +204,23 @@ public final class RootFile {
                 lines.add(line);
             }
             reader.close();
+            BufferedReader errorReader = new BufferedReader(
+                    new InputStreamReader(process.getErrorStream()));
+            String errorLine;
+            while ((errorLine = errorReader.readLine()) != null) {
+                stderr.append(errorLine).append('\n');
+            }
+            errorReader.close();
             if (!process.waitFor(15, TimeUnit.SECONDS)) {
                 process.destroy();
-                return new ExecResult(-1, Collections.emptyList());
+                return new ExecResult(-1, Collections.emptyList(), "");
             }
-            return new ExecResult(process.exitValue(), lines);
+            return new ExecResult(process.exitValue(), lines, stderr.toString());
         } catch (Exception e) {
             if (process != null) {
                 process.destroy();
             }
-            return new ExecResult(-1, Collections.emptyList());
+            return new ExecResult(-1, Collections.emptyList(), "");
         }
     }
 }
