@@ -143,53 +143,6 @@ public final class Scanner {
         Deque<Node> stack = new ArrayDeque<>();
         Set<String> visited = new HashSet<>();
 
-        boolean rootSelected = false;
-        for (StorageUtil.Storage storage : storages) {
-            if ("/".equals(storage.path)) {
-                rootSelected = true;
-            }
-            String name = storage.label == null || storage.label.isEmpty() ? storage.path : storage.label;
-            Node root = new Node(name, storage.path, true);
-            result.root.addChild(root);
-            result.storageRoots.add(root);
-            nodes.add(root);
-            result.folderCount++;
-            String canonical;
-            try {
-                canonical = new File(storage.path).getCanonicalPath();
-            } catch (Exception e) {
-                canonical = storage.path;
-            }
-            visited.add(canonical);
-            stack.push(root);
-        }
-
-        if (Prefs.enableRoot(context) && !rootSelected) {
-            Node browse = new Node(context.getString(R.string.storage_root), "/", true);
-            result.root.addChild(browse);
-            result.folderCount++;
-            for (RootFile.Entry child : RootFile.list(context, new File("/"))) {
-                if (!hiddenFolders && child.name.startsWith(".")) {
-                    continue;
-                }
-                Node node = new Node(child.name, child.path, child.directory);
-                node.size = child.size;
-                node.modified = child.modified;
-                if (child.directory) {
-                    node.fileCount = 0;
-                    result.folderCount++;
-                } else {
-                    node.fileCount = 1;
-                    node.category = Category.of(child.name);
-                    result.allFiles.add(node);
-                    result.fileCount++;
-                    result.totalBytes += child.size;
-                }
-                browse.addChild(node);
-                nodes.add(node);
-            }
-        }
-
         try {
             while (!stack.isEmpty() && !cancelled) {
                 Node dir = stack.pop();
