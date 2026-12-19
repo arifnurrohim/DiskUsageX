@@ -61,6 +61,7 @@ public class SettingsActivity extends BaseActivity {
                 Prefs.scanOnLaunch(this), (button, checked) -> Prefs.setScanOnLaunch(this, checked));
         addSwitchRow(content, R.string.settings_root, R.string.settings_root_sub,
                 Prefs.enableRoot(this), (button, checked) -> Prefs.setEnableRoot(this, checked));
+        addRow(content, R.string.settings_root_test, R.string.settings_root_test_sub, () -> testRoot());
         addSwitchRow(content, R.string.settings_hidden_files, R.string.settings_hidden_files_sub,
                 Prefs.scanHiddenFiles(this), (button, checked) -> Prefs.setScanHiddenFiles(this, checked));
         addSwitchRow(content, R.string.settings_hidden_folders, R.string.settings_hidden_folders_sub,
@@ -371,6 +372,18 @@ public class SettingsActivity extends BaseActivity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    private void testRoot() {
+        if (!Prefs.enableRoot(this)) {
+            toast(R.string.root_disabled);
+            return;
+        }
+        boolean ok = RootFile.available(this);
+        int count = ok
+                ? RootFile.list(this, new File("/data/data/com.termux/files/home")).size()
+                : -1;
+        toast(getString(R.string.root_test_result, ok ? "granted" : "denied", count));
     }
 
     private void showFolderPicker(final boolean include) {

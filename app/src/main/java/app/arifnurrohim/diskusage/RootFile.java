@@ -41,6 +41,7 @@ public final class RootFile {
     }
 
     private static Boolean suAvailable;
+    private static long lastRootCheck;
 
     private RootFile() {
     }
@@ -49,10 +50,12 @@ public final class RootFile {
         if (!Prefs.enableRoot(context)) {
             return false;
         }
-        if (suAvailable == null) {
+        long now = System.currentTimeMillis();
+        if (suAvailable == null || (!suAvailable && now - lastRootCheck > 1000L)) {
             ExecResult result = exec("id -u");
             suAvailable = result.exit == 0 && !result.lines.isEmpty()
                     && "0".equals(result.lines.get(0).trim());
+            lastRootCheck = now;
         }
         return suAvailable;
     }
