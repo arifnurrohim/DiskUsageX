@@ -87,6 +87,7 @@ public class FileAdapter extends BaseAdapter {
             available.add(node.path);
         }
         selected.retainAll(available);
+        notifySelection();
     }
 
     private void notifySelection() {

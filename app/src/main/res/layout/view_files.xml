@@ -39,6 +39,27 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <EditText
+        android:id="@+id/files_search"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_search"
+        android:drawableStart="@drawable/ic_search"
+        android:drawablePadding="8dp"
+        android:drawableTint="?attr/duColorTextDim"
+        android:hint="@string/search_files"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:textColor="?attr/duColorText"
+        android:textColorHint="?attr/duColorTextDim"
+        android:textSize="13sp" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -53,53 +74,4 @@
         android:dividerHeight="0dp"
         android:scrollbars="vertical" />
 
-    <LinearLayout
-        android:id="@+id/selection_bar"
-        android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:background="@drawable/bg_selection"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/selection_all"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="0dp"
-            android:paddingEnd="10dp"
-            android:text="@string/select_all"
-            android:textColor="?attr/duColorAccent"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/selection_text"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="?attr/duColorText"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/selection_delete"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/delete"
-            android:textColor="@color/danger"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-    </LinearLayout>
 </LinearLayout>

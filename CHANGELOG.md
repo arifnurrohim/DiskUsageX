@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-20
+
+### Added
+- Checkboxes in the Folders tab for selecting and deleting files, with a shared selection bar
+- Search field in Files to filter by file name or full path
+- Search field in Folders to filter the current folder's folders and files
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

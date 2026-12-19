@@ -195,4 +195,6 @@
     <string name="type_database">Database</string>
     <string name="type_cad">CAD</string>
     <string name="type_unknown">Unknown</string>
+    <string name="search_files">Search files</string>
+    <string name="search_folders">Search this folder</string>
 </resources>

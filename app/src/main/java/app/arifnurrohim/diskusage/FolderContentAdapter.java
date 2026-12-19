@@ -11,9 +11,15 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FolderContentAdapter extends BaseAdapter {
+
+    public interface Listener {
+        void onSelectionChanged();
+    }
 
     private static final int TYPE_FOLDER = 0;
     private static final int TYPE_FILE = 1;
@@ -21,10 +27,16 @@ public class FolderContentAdapter extends BaseAdapter {
     private final Context context;
     private final LayoutInflater inflater;
     private final List<Node> items = new ArrayList<>();
+    private final Set<String> selected = new HashSet<>();
+    private Listener listener;
 
     public FolderContentAdapter(Context context) {
         this.context = context;
         this.inflater = LayoutInflater.from(context);
+    }
+
+    public void setListener(Listener listener) {
+        this.listener = listener;
     }
 
     public void setItems(List<Node> nodes) {
@@ -33,6 +45,73 @@ public class FolderContentAdapter extends BaseAdapter {
             items.addAll(nodes);
         }
         notifyDataSetChanged();
+    }
+
+    public void clearSelection() {
+        selected.clear();
+        notifyDataSetChanged();
+        notifySelection();
+    }
+
+    public void selectAll() {
+        for (Node node : items) {
+            if (!node.directory) {
+                selected.add(node.path);
+            }
+        }
+        notifyDataSetChanged();
+        notifySelection();
+    }
+
+    public List<Node> selectedNodes() {
+        List<Node> result = new ArrayList<>();
+        for (Node node : items) {
+            if (!node.directory && selected.contains(node.path)) {
+                result.add(node);
+            }
+        }
+        return result;
+    }
+
+    public int selectedCount() {
+        return selected.size();
+    }
+
+    public long selectedBytes() {
+        long total = 0L;
+        for (Node node : items) {
+            if (!node.directory && selected.contains(node.path)) {
+                total += node.size;
+            }
+        }
+        return total;
+    }
+
+    public int selectableCount() {
+        int count = 0;
+        for (Node node : items) {
+            if (!node.directory) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public void retainExisting() {
+        Set<String> available = new HashSet<>();
+        for (Node node : items) {
+            if (!node.directory) {
+                available.add(node.path);
+            }
+        }
+        selected.retainAll(available);
+        notifySelection();
+    }
+
+    private void notifySelection() {
+        if (listener != null) {
+            listener.onSelectionChanged();
+        }
     }
 
     @Override
@@ -104,10 +183,20 @@ public class FolderContentAdapter extends BaseAdapter {
         CheckBox check = view.findViewById(R.id.file_check);
         View dot = view.findViewById(R.id.file_dot);
 
-        check.setVisibility(View.GONE);
+        check.setVisibility(View.VISIBLE);
         name.setText(node.name);
         path.setText(node.path);
         size.setText(FormatUtil.size(context, node.size));
+        check.setOnCheckedChangeListener(null);
+        check.setChecked(selected.contains(node.path));
+        check.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked) {
+                selected.add(node.path);
+            } else {
+                selected.remove(node.path);
+            }
+            notifySelection();
+        });
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);

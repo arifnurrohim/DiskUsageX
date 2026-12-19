@@ -12,6 +12,7 @@ import android.os.Environment;
 import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -52,12 +53,16 @@ public class MainActivity extends BaseActivity {
     private Node mapCurrent;
     private Node folderCurrent;
     private Category typeFilter;
+    private String filesQuery = "";
+    private String foldersQuery = "";
     private boolean suppressClick;
     private long lastScanAt;
 
     private TreemapView treemap;
     private ListView filesList;
     private ListView foldersList;
+    private EditText filesSearch;
+    private EditText foldersSearch;
     private ListView typesList;
     private FileAdapter fileAdapter;
     private FolderContentAdapter folderAdapter;
@@ -134,13 +139,30 @@ public class MainActivity extends BaseActivity {
 
         selectionDelete();
         selectionAll.setOnClickListener(v -> {
-            if (fileAdapter.getCount() > 0 && fileAdapter.selectedCount() == fileAdapter.getCount()) {
-                fileAdapter.clearSelection();
+            int count = selectionCount();
+            int selectable = selectionSelectableCount();
+            if (count > 0 && count == selectable) {
+                clearSelection();
             } else {
-                fileAdapter.selectAll();
+                selectAll();
             }
         });
         fileAdapter.setListener(this::updateSelectionBar);
+        folderAdapter.setListener(this::updateSelectionBar);
+        filesSearch.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(String text) {
+                filesQuery = text.trim();
+                refreshFiles();
+            }
+        });
+        foldersSearch.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(String text) {
+                foldersQuery = text.trim();
+                refreshFolders();
+            }
+        });
         filesList.setOnItemClickListener((parent, view, position, id) -> {
             if (suppressClick) {
                 suppressClick = false;
@@ -258,6 +280,8 @@ public class MainActivity extends BaseActivity {
         treemap = findViewById(R.id.map_view);
         filesList = findViewById(R.id.files_list);
         foldersList = findViewById(R.id.folders_list);
+        filesSearch = findViewById(R.id.files_search);
+        foldersSearch = findViewById(R.id.folders_search);
         typesList = findViewById(R.id.types_list);
 
         fileAdapter = new FileAdapter(this);
@@ -710,14 +734,21 @@ public class MainActivity extends BaseActivity {
         Set<String> hidden = Prefs.whitelistedFiles(this);
         List<Node> files = new ArrayList<>();
         long filteredBytes = 0L;
+        String query = filesQuery.toLowerCase();
         for (Node file : result.allFiles) {
             if (hidden.contains(file.path)) {
                 continue;
             }
-            if (typeFilter == null || file.category == typeFilter) {
-                files.add(file);
-                filteredBytes += file.size;
+            if (typeFilter != null && file.category != typeFilter) {
+                continue;
             }
+            if (!query.isEmpty()
+                    && !file.name.toLowerCase().contains(query)
+                    && !file.path.toLowerCase().contains(query)) {
+                continue;
+            }
+            files.add(file);
+            filteredBytes += file.size;
         }
         Collections.sort(files, comparator());
         fileAdapter.setItems(files);
@@ -834,14 +865,16 @@ public class MainActivity extends BaseActivity {
         Set<String> hidden = Prefs.whitelistedFiles(this);
         List<Node> dirs = new ArrayList<>();
         List<Node> files = new ArrayList<>();
+        String query = foldersQuery.toLowerCase();
         if (folderCurrent.children != null) {
             for (Node child : folderCurrent.children) {
                 if (child.directory) {
-                    if (child.size > 0) {
+                    if (child.size > 0 && matches(child, query)) {
                         dirs.add(child);
                     }
                 } else if (!hidden.contains(child.path)
-                        && (typeFilter == null || child.category == typeFilter)) {
+                        && (typeFilter == null || child.category == typeFilter)
+                        && matches(child, query)) {
                     files.add(child);
                 }
             }
@@ -851,6 +884,7 @@ public class MainActivity extends BaseActivity {
         List<Node> items = new ArrayList<>(dirs);
         items.addAll(files);
         folderAdapter.setItems(items);
+        folderAdapter.retainExisting();
         String label = pathLabel(folderCurrent);
         if (typeFilter != null) {
             label = getString(R.string.folder_path_filtered, label, getString(typeFilter.labelRes));
@@ -858,6 +892,14 @@ public class MainActivity extends BaseActivity {
         foldersBreadcrumb.setText(label);
         foldersUp.setVisibility(folderCurrent == result.root ? View.GONE : View.VISIBLE);
         foldersEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private static boolean matches(Node node, String query) {
+        if (query.isEmpty()) {
+            return true;
+        }
+        return node.name.toLowerCase().contains(query)
+                || node.path.toLowerCase().contains(query);
     }
 
     private String pathLabel(Node node) {
@@ -967,23 +1009,83 @@ public class MainActivity extends BaseActivity {
         popup.show();
     }
 
+    private boolean selectionTab() {
+        return activeTab == TAB_FILES || activeTab == TAB_FOLDERS;
+    }
+
+    private int selectionCount() {
+        if (activeTab == TAB_FILES) {
+            return fileAdapter.selectedCount();
+        }
+        if (activeTab == TAB_FOLDERS) {
+            return folderAdapter.selectedCount();
+        }
+        return 0;
+    }
+
+    private int selectionSelectableCount() {
+        if (activeTab == TAB_FILES) {
+            return fileAdapter.getCount();
+        }
+        if (activeTab == TAB_FOLDERS) {
+            return folderAdapter.selectableCount();
+        }
+        return 0;
+    }
+
+    private long selectionBytes() {
+        if (activeTab == TAB_FILES) {
+            return fileAdapter.selectedBytes();
+        }
+        if (activeTab == TAB_FOLDERS) {
+            return folderAdapter.selectedBytes();
+        }
+        return 0L;
+    }
+
+    private List<Node> selectionNodes() {
+        if (activeTab == TAB_FILES) {
+            return fileAdapter.selectedNodes();
+        }
+        if (activeTab == TAB_FOLDERS) {
+            return folderAdapter.selectedNodes();
+        }
+        return Collections.emptyList();
+    }
+
+    private void selectAll() {
+        if (activeTab == TAB_FILES) {
+            fileAdapter.selectAll();
+        } else if (activeTab == TAB_FOLDERS) {
+            folderAdapter.selectAll();
+        }
+    }
+
+    private void clearSelection() {
+        if (activeTab == TAB_FILES) {
+            fileAdapter.clearSelection();
+        } else if (activeTab == TAB_FOLDERS) {
+            folderAdapter.clearSelection();
+        }
+    }
+
     private void updateSelectionBar() {
-        int count = fileAdapter.selectedCount();
-        boolean showBar = count > 0 && activeTab == TAB_FILES;
+        int count = selectionTab() ? selectionCount() : 0;
+        boolean showBar = count > 0;
         selectionBar.setVisibility(showBar ? View.VISIBLE : View.GONE);
         scanFab.setVisibility(showBar ? View.GONE : View.VISIBLE);
         if (count <= 0) {
             return;
         }
         selectionText.setText(getString(R.string.selection_format,
-                FormatUtil.count(count), FormatUtil.size(this, fileAdapter.selectedBytes())));
-        boolean all = count == fileAdapter.getCount();
+                FormatUtil.count(count), FormatUtil.size(this, selectionBytes())));
+        boolean all = count == selectionSelectableCount();
         selectionAll.setText(all ? R.string.clear_selection : R.string.select_all);
     }
 
     private void selectionDelete() {
         findViewById(R.id.selection_delete).setOnClickListener(v ->
-                deleteNodes(fileAdapter.selectedNodes()));
+                deleteNodes(selectionNodes()));
     }
 
     private void showFileDialog(Node node) {
@@ -1112,6 +1214,7 @@ public class MainActivity extends BaseActivity {
         result.totalBytes = result.root.size;
         result.fileCount = result.root.fileCount;
         fileAdapter.clearSelection();
+        folderAdapter.clearSelection();
         refreshAll();
         updateStorageSummary();
         saveCachedScan();
