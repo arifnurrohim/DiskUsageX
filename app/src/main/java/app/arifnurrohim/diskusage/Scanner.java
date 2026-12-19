@@ -1,7 +1,5 @@
 package app.arifnurrohim.diskusage;
 
-import android.content.Context;
-
 import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -33,7 +31,6 @@ public final class Scanner {
 
     private static final int MAX_DEPTH = 64;
 
-    private final Context context;
     private final List<StorageUtil.Storage> storages;
     private final boolean hiddenFiles;
     private final boolean hiddenFolders;
@@ -49,10 +46,9 @@ public final class Scanner {
     private long lastProgress;
     private String progressPath = "";
 
-    public Scanner(Context context, List<StorageUtil.Storage> storages, boolean hiddenFiles,
-                   boolean hiddenFolders, Set<Category> enabled, Set<String> excludedFolders,
-                   Set<String> includedFolders, Listener listener) {
-        this.context = context;
+    public Scanner(List<StorageUtil.Storage> storages, boolean hiddenFiles, boolean hiddenFolders,
+                   Set<Category> enabled, Set<String> excludedFolders, Set<String> includedFolders,
+                   Listener listener) {
         this.storages = storages;
         this.hiddenFiles = hiddenFiles;
         this.hiddenFolders = hiddenFolders;
@@ -166,19 +162,23 @@ public final class Scanner {
                 if (dir.depth >= MAX_DEPTH) {
                     continue;
                 }
+                File folder = new File(dir.path);
+                File[] children = folder.listFiles();
                 progress(dir.path);
-                List<RootFile.Entry> children = RootFile.list(context, new File(dir.path));
-                for (RootFile.Entry file : children) {
+                if (children == null) {
+                    continue;
+                }
+                for (File file : children) {
                     if (cancelled) {
                         break;
                     }
-                    String name = file.name;
-                    boolean isDirectory = file.directory;
+                    String name = file.getName();
+                    boolean isDirectory = file.isDirectory();
                     if (isDirectory) {
                         if (!hiddenFolders && name.startsWith(".")) {
                             continue;
                         }
-                        String dirPath = file.path;
+                        String dirPath = file.getAbsolutePath();
                         if (isExcluded(dirPath)) {
                             continue;
                         }
@@ -192,7 +192,7 @@ public final class Scanner {
                         result.folderCount++;
                         String canonical;
                         try {
-                            canonical = new File(file.path).getCanonicalPath();
+                            canonical = file.getCanonicalPath();
                         } catch (Exception e) {
                             canonical = child.path;
                         }
@@ -203,22 +203,22 @@ public final class Scanner {
                         if (!hiddenFiles && name.startsWith(".")) {
                             continue;
                         }
-                        if (!isIncluded(file.path)) {
+                        if (!isIncluded(file.getAbsolutePath())) {
                             continue;
                         }
                         Category category = Category.of(name);
                         if (!enabled.contains(category)) {
                             continue;
                         }
-                        long length = file.size;
+                        long length = file.length();
                         if (length < 0) {
                             length = 0;
                         }
-                        Node child = new Node(name, file.path, false);
+                        Node child = new Node(name, file.getAbsolutePath(), false);
                         child.depth = dir.depth + 1;
                         child.size = length;
                         child.fileCount = 1;
-                        child.modified = file.modified;
+                        child.modified = file.lastModified();
                         child.category = category;
                         dir.addChild(child);
                         nodes.add(child);
@@ -228,7 +228,7 @@ public final class Scanner {
                         progressBytes = result.totalBytes;
                     }
                     progressFiles = result.fileCount;
-                    progress(file.path);
+                    progress(file.getAbsolutePath());
                 }
             }
 

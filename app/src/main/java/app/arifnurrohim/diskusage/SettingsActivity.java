@@ -59,9 +59,6 @@ public class SettingsActivity extends BaseActivity {
         section(content, R.string.settings_scanning);
         addSwitchRow(content, R.string.settings_scan_on_launch, R.string.settings_scan_on_launch_sub,
                 Prefs.scanOnLaunch(this), (button, checked) -> Prefs.setScanOnLaunch(this, checked));
-        addSwitchRow(content, R.string.settings_root, R.string.settings_root_sub,
-                Prefs.enableRoot(this), (button, checked) -> Prefs.setEnableRoot(this, checked));
-        addRow(content, R.string.settings_root_test, R.string.settings_root_test_sub, () -> testRoot());
         addSwitchRow(content, R.string.settings_hidden_files, R.string.settings_hidden_files_sub,
                 Prefs.scanHiddenFiles(this), (button, checked) -> Prefs.setScanHiddenFiles(this, checked));
         addSwitchRow(content, R.string.settings_hidden_folders, R.string.settings_hidden_folders_sub,
@@ -374,18 +371,6 @@ public class SettingsActivity extends BaseActivity {
                 .show();
     }
 
-    private void testRoot() {
-        if (!Prefs.enableRoot(this)) {
-            toast(R.string.root_disabled);
-            return;
-        }
-        boolean ok = RootFile.available(this);
-        int count = ok
-                ? RootFile.list(this, new File("/data/data/com.termux/files/home")).size()
-                : -1;
-        toast(getString(R.string.root_test_result, ok ? "granted" : "denied", count));
-    }
-
     private void showFolderPicker(final boolean include) {
         List<StorageUtil.Storage> storages = StorageUtil.list(this);
         if (storages.isEmpty()) {
@@ -403,32 +388,34 @@ public class SettingsActivity extends BaseActivity {
         if (startPath == null) {
             startPath = storages.get(0).path;
         }
-        File pickerRoot = Prefs.enableRoot(this) ? new File("/") : new File(startPath);
-        showPickerFor(pickerRoot, new File(startPath), include);
+        showPickerFor(new File(startPath), new File(startPath), include);
     }
 
     private void showPickerFor(final File root, final File current, final boolean include) {
-        final List<RootFile.Entry> dirs = new ArrayList<>();
-        for (RootFile.Entry entry : RootFile.list(this, current)) {
-            if (entry.directory) {
-                dirs.add(entry);
+        final File[] all = current.listFiles();
+        final List<File> dirs = new ArrayList<>();
+        if (all != null) {
+            for (File file : all) {
+                if (file.isDirectory()) {
+                    dirs.add(file);
+                }
             }
         }
-        Collections.sort(dirs, (a, b) -> a.name.compareToIgnoreCase(b.name));
+        Collections.sort(dirs, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
         final List<String> entries = new ArrayList<>();
         entries.add(getString(R.string.select_this_folder));
         final boolean canGoUp = !current.getAbsolutePath().equals(root.getAbsolutePath());
         if (canGoUp) {
             entries.add(getString(R.string.up));
         }
-        for (RootFile.Entry dir : dirs) {
-            entries.add(dir.name + "/");
+        for (File dir : dirs) {
+            entries.add(dir.getName() + "/");
         }
         new AlertDialog.Builder(this)
                 .setTitle(current.getAbsolutePath())
                 .setItems(entries.toArray(new String[0]), (dialog, which) -> {
                     if (which == 0) {
-                        if (!canGoUp && !Prefs.enableRoot(this)) {
+                        if (!canGoUp) {
                             toast(include ? R.string.included_root_warning : R.string.excluded_root_warning);
                             return;
                         }
@@ -439,13 +426,10 @@ public class SettingsActivity extends BaseActivity {
                         toast(getString(include ? R.string.included_added : R.string.excluded_added, path));
                         showRuleDialog(include);
                     } else if (canGoUp && which == 1) {
-                        File parent = current.getParentFile();
-                        if (parent != null) {
-                            showPickerFor(root, parent, include);
-                        }
+                        showPickerFor(root, current.getParentFile(), include);
                     } else {
                         int index = which - (canGoUp ? 2 : 1);
-                        showPickerFor(root, new File(dirs.get(index).path), include);
+                        showPickerFor(root, dirs.get(index), include);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)

@@ -24,7 +24,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -182,7 +181,6 @@ public class MainActivity extends BaseActivity {
             }
             Node node = folderAdapter.getItem(position);
             if (node.directory) {
-                loadFolderChildrenAsync(node);
                 folderCurrent = node;
                 refreshFolders();
             } else {
@@ -234,9 +232,6 @@ public class MainActivity extends BaseActivity {
             recreate();
             return;
         }
-        storages.clear();
-        storages.addAll(StorageUtil.list(this));
-        validateStorageSelection();
         updateStorageSummary();
         applyMapSetting();
         refreshFiles();
@@ -342,9 +337,6 @@ public class MainActivity extends BaseActivity {
     }
 
     private boolean hasAccess() {
-        if (Prefs.enableRoot(this)) {
-            return true;
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return Environment.isExternalStorageManager();
         }
@@ -568,7 +560,7 @@ public class MainActivity extends BaseActivity {
             }
         };
 
-        scanner = new Scanner(this, selected, Prefs.scanHiddenFiles(this), Prefs.scanHiddenFolders(this),
+        scanner = new Scanner(selected, Prefs.scanHiddenFiles(this), Prefs.scanHiddenFolders(this),
                 enabled, Prefs.excludedFolders(this), Prefs.includedFolders(this), listener);
         scanThread = new Thread(scanner::scan, "disk-usage-scan");
         scanThread.start();
@@ -619,17 +611,6 @@ public class MainActivity extends BaseActivity {
             }
             runOnUiThread(() -> {
                 if (isFinishing() || result != null || scanning) {
-                    return;
-                }
-                Set<String> cachedPaths = new HashSet<>();
-                for (Node node : cached.result.storageRoots) {
-                    cachedPaths.add(node.path);
-                }
-                if (!cachedPaths.equals(selectedStorages)) {
-                    ScanCache.clear(getApplicationContext());
-                    if (hasAccess()) {
-                        startScan();
-                    }
                     return;
                 }
                 result = cached.result;
@@ -888,8 +869,7 @@ public class MainActivity extends BaseActivity {
         if (folderCurrent.children != null) {
             for (Node child : folderCurrent.children) {
                 if (child.directory) {
-                    if ((child.size > 0 || (Prefs.enableRoot(this) && "/".equals(child.path)))
-                            && matches(child, query)) {
+                    if (child.size > 0 && matches(child, query)) {
                         dirs.add(child);
                     }
                 } else if (!hidden.contains(child.path)
@@ -920,59 +900,6 @@ public class MainActivity extends BaseActivity {
         }
         return node.name.toLowerCase().contains(query)
                 || node.path.toLowerCase().contains(query);
-    }
-
-    private void loadFolderChildrenAsync(Node node) {
-        if (result == null || node.children != null || !Prefs.enableRoot(this)) {
-            return;
-        }
-        if (!RootFile.available(this)) {
-            toast(R.string.root_unavailable);
-            return;
-        }
-        node.children = new ArrayList<>();
-        final File folder = new File(node.path);
-        new Thread(() -> {
-            final List<RootFile.Entry> entries = RootFile.list(this, folder);
-            runOnUiThread(() -> {
-                if (isFinishing() || result == null) {
-                    return;
-                }
-                long bytes = 0L;
-                int count = 0;
-                for (RootFile.Entry entry : entries) {
-                    if (!Prefs.scanHiddenFiles(this) && entry.name.startsWith(".")) {
-                        continue;
-                    }
-                    if (!Prefs.scanHiddenFolders(this) && entry.directory && entry.name.startsWith(".")) {
-                        continue;
-                    }
-                    Node child = new Node(entry.name, entry.path, entry.directory);
-                    child.size = entry.size;
-                    child.modified = entry.modified;
-                    if (entry.directory) {
-                        child.fileCount = 0;
-                        result.folderCount++;
-                    } else {
-                        child.fileCount = 1;
-                        child.category = Category.of(entry.name);
-                        if (result.allFiles.add(child)) {
-                            bytes += child.size;
-                            count++;
-                        }
-                    }
-                    node.addChild(child);
-                }
-                for (Node cursor = node; cursor != null; cursor = cursor.parent) {
-                    cursor.size += bytes;
-                    cursor.fileCount += count;
-                }
-                result.fileCount += count;
-                result.totalBytes += bytes;
-                refreshFolders();
-                updateStorageSummary();
-            });
-        }, "folder-load").start();
     }
 
     private String pathLabel(Node node) {
@@ -1275,7 +1202,8 @@ public class MainActivity extends BaseActivity {
         int deleted = 0;
         long freed = 0L;
         for (Node node : nodes) {
-            if (RootFile.delete(this, node.path)) {
+            File file = new File(node.path);
+            if (file.delete()) {
                 deleted++;
                 freed += node.size;
                 result.allFiles.remove(node);

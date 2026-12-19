@@ -1,11 +1,5 @@
 # Changelog
 
-## [1.3.0] - 2026-12-20
-
-### Added
-- Optional root access setting (off by default) that adds Termux home to Select storages
-- Termux home (`/data/data/com.termux/files/home`) added to Select storages when root access is enabled
-
 ## [1.2.0] - 2026-12-20
 
 ### Added

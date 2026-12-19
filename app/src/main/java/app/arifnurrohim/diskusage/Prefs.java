@@ -158,14 +158,6 @@ public final class Prefs {
         p(context).edit().putInt("sort_field", value).apply();
     }
 
-    public static boolean enableRoot(Context context) {
-        return p(context).getBoolean("enable_root", false);
-    }
-
-    public static void setEnableRoot(Context context, boolean value) {
-        p(context).edit().putBoolean("enable_root", value).apply();
-    }
-
     public static boolean sortAscending(Context context) {
         return p(context).getBoolean("sort_ascending", false);
     }
