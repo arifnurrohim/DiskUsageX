@@ -17,8 +17,11 @@ public class AboutActivity extends BaseActivity {
         findViewById(R.id.top_back).setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.top_title)).setText(R.string.about);
 
+        String currentVersion = versionName();
         TextView version = findViewById(R.id.about_version);
-        version.setText(getString(R.string.about_version, versionName()));
+        version.setText(getString(R.string.about_version, currentVersion));
+        ((TextView) findViewById(R.id.about_footer))
+                .setText(getString(R.string.version_footer, currentVersion));
 
         findViewById(R.id.about_website_row).setOnClickListener(v ->
                 openUrl(R.string.about_website_url));
