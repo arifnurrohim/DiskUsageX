@@ -173,7 +173,11 @@
     <string name="about">About</string>
     <string name="about_sub">Version, license and privacy</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_body">Disk UsageX is a free and open source disk usage analyzer. It highlights the large files that take up space on your device, even deep inside subdirectories, and presents them as a treemap, a list of files, a list of folders and a breakdown by file type.\n\nNo ads, no trackers, no accounts and no internet permission. Everything is computed on your device.</string>
+    <string name="about_body">Disk UsageX is free and open-source software (FOSS), a disk usage analyzer. It highlights the large files that take up space on your device, even deep inside subdirectories, and presents them as a treemap, a list of files, a list of folders and a breakdown by file type.\n\nNo ads, no trackers, no accounts and no internet permission. Everything is computed on your device.</string>
+    <string name="about_website">Website</string>
+    <string name="about_website_url">https://arifnurrohim.my.id/diskusagex/</string>
+    <string name="about_github">Source code on GitHub</string>
+    <string name="about_github_url">https://github.com/arifnurrohim/DiskUsageX</string>
     <string name="about_license">License</string>
     <string name="about_license_body">Disk UsageX is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.</string>
     <string name="privacy">Privacy</string>
