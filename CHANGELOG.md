@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.2.1] - 2026-12-20
+## [1.2.2] - 2026-12-22
+
+- Added manual "Check for updates" in Settings (GitHub releases)
+
+## [1.2.1] - 2026-12-22
 
 ### Added
 - Apps file type group for package files (`.apk`, `.apks`, `.xapk`, `.apkm`, `.aab`)

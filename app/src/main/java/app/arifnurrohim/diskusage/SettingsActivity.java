@@ -21,6 +21,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.Log;
 
 import org.json.JSONObject;
 
@@ -244,10 +245,12 @@ public class SettingsActivity extends BaseActivity {
                     }
                 });
             } catch (Exception e) {
+                String detail = e.toString();
+                Log.e("DiskUsageXUpdate", "check failed: " + detail, e);
                 runOnUiThread(() -> {
                     checkingUpdate = false;
                     if (checkUpdatesSubtitle != null) {
-                        checkUpdatesSubtitle.setText(R.string.check_updates_failed);
+                        checkUpdatesSubtitle.setText(getString(R.string.check_updates_failed) + ": " + detail);
                     }
                 });
             }
