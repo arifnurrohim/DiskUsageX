@@ -189,6 +189,7 @@
     <string name="type_video">Video</string>
     <string name="type_audio">Audio</string>
     <string name="type_document">Document</string>
+    <string name="type_apps">Apps</string>
     <string name="type_archive">Archive</string>
     <string name="type_presentation">Presentation</string>
     <string name="type_spreadsheet">Spreadsheet</string>
