@@ -1,9 +1,13 @@
 package app.arifnurrohim.diskusage;
 
 import android.app.AlertDialog;
+import android.app.ProgressDialog;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -18,7 +22,15 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -26,6 +38,19 @@ import java.util.List;
 import java.util.Set;
 
 public class SettingsActivity extends BaseActivity {
+
+    private static final String REPO_OWNER = "arifnurrohim";
+    private static final String REPO_NAME = "DiskUsageX";
+    private static final int REQUEST_INSTALL_UNKNOWN = 4101;
+
+    private TextView checkUpdatesSubtitle;
+    private View updateBanner;
+    private TextView updateBannerText;
+    private String latestVersion;
+    private String latestApkUrl;
+    private String latestPageUrl;
+    private boolean checkingUpdate;
+    private String pendingInstallPath;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,6 +115,12 @@ public class SettingsActivity extends BaseActivity {
         addRow(content, R.string.about, R.string.about_sub, () ->
                 startActivity(new Intent(this, AboutActivity.class)));
         addRow(content, R.string.privacy, R.string.privacy_sub, this::showPrivacy);
+        checkUpdatesSubtitle = addRowReturningSubtitle(content, R.string.check_updates,
+                R.string.check_updates_sub, this::checkForUpdates);
+
+        updateBanner = createUpdateBanner();
+        content.addView(updateBanner);
+        refreshUpdateBanner();
 
         TextView footer = new TextView(this);
         footer.setText(getString(R.string.version_footer, versionName()));
@@ -106,6 +137,346 @@ public class SettingsActivity extends BaseActivity {
         } catch (Exception e) {
             return "1.0.0";
         }
+    }
+
+    private TextView addRowReturningSubtitle(LinearLayout parent, int titleRes, int subtitleRes, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(20), dp(12), dp(20), dp(12));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> action.run());
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView title = new TextView(this);
+        title.setText(titleRes);
+        title.setTextColor(Colors.text(this));
+        title.setTextSize(15);
+        TextView subtitle = new TextView(this);
+        subtitle.setText(subtitleRes);
+        subtitle.setTextColor(Colors.textDim(this));
+        subtitle.setTextSize(12);
+        subtitle.setPadding(0, dp(2), 0, 0);
+        texts.addView(title);
+        texts.addView(subtitle);
+        row.addView(texts, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(R.drawable.ic_chevron_right);
+        chevron.setColorFilter(Colors.textDim(this));
+        row.addView(chevron, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        parent.addView(row);
+        divider(parent);
+        return subtitle;
+    }
+
+    private View createUpdateBanner() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(20), dp(12), dp(20), dp(12));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> showUpdateDialog());
+        row.setVisibility(View.GONE);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        updateBannerText = new TextView(this);
+        updateBannerText.setTextColor(Colors.accent(this));
+        updateBannerText.setTextSize(14);
+        texts.addView(updateBannerText);
+        row.addView(texts, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(R.drawable.ic_chevron_right);
+        chevron.setColorFilter(Colors.textDim(this));
+        row.addView(chevron, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        return row;
+    }
+
+    private void refreshUpdateBanner() {
+        if (updateBanner == null) {
+            return;
+        }
+        if (latestVersion == null || latestVersion.isEmpty()) {
+            updateBanner.setVisibility(View.GONE);
+            return;
+        }
+        updateBannerText.setText(getString(R.string.update_available_footer, latestVersion));
+        updateBanner.setVisibility(View.VISIBLE);
+    }
+
+    private void checkForUpdates() {
+        if (checkingUpdate) {
+            return;
+        }
+        checkingUpdate = true;
+        if (checkUpdatesSubtitle != null) {
+            checkUpdatesSubtitle.setText(R.string.check_updates_checking);
+        }
+        new Thread(() -> {
+            try {
+                final ReleaseInfo release = fetchLatestRelease();
+                runOnUiThread(() -> {
+                    checkingUpdate = false;
+                    if (isNewer(release.version, versionName())) {
+                        latestVersion = release.version;
+                        latestApkUrl = release.apkUrl;
+                        latestPageUrl = release.pageUrl;
+                        if (checkUpdatesSubtitle != null) {
+                            checkUpdatesSubtitle.setText(getString(R.string.check_updates_available, latestVersion));
+                        }
+                        refreshUpdateBanner();
+                        showUpdateDialog();
+                    } else {
+                        latestVersion = null;
+                        latestApkUrl = null;
+                        latestPageUrl = null;
+                        if (checkUpdatesSubtitle != null) {
+                            checkUpdatesSubtitle.setText(R.string.check_updates_up_to_date);
+                        }
+                        refreshUpdateBanner();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    checkingUpdate = false;
+                    if (checkUpdatesSubtitle != null) {
+                        checkUpdatesSubtitle.setText(R.string.check_updates_failed);
+                    }
+                });
+            }
+        }, "update-check").start();
+    }
+
+    private static final class ReleaseInfo {
+        final String version;
+        final String apkUrl;
+        final String pageUrl;
+
+        ReleaseInfo(String version, String apkUrl, String pageUrl) {
+            this.version = version;
+            this.apkUrl = apkUrl;
+            this.pageUrl = pageUrl;
+        }
+    }
+
+    private ReleaseInfo fetchLatestRelease() throws Exception {
+        HttpURLConnection connection = (HttpURLConnection)
+                new URL("https://api.github.com/repos/" + REPO_OWNER + "/" + REPO_NAME + "/releases/latest").openConnection();
+        connection.setRequestMethod("GET");
+        connection.setRequestProperty("Accept", "application/vnd.github+json");
+        connection.setRequestProperty("User-Agent", "DiskUsageX/" + versionName());
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(15000);
+        try {
+            int code = connection.getResponseCode();
+            InputStream stream = code >= 200 && code < 300
+                    ? connection.getInputStream() : connection.getErrorStream();
+            String body = readAll(stream);
+            if (code < 200 || code >= 300) {
+                throw new RuntimeException("HTTP " + code);
+            }
+            JSONObject json = new JSONObject(body);
+            String version = json.optString("tag_name", "").trim();
+            String pageUrl = json.optString("html_url", "").trim();
+            String apkUrl = null;
+            org.json.JSONArray assets = json.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject asset = assets.optJSONObject(i);
+                    if (asset == null) {
+                        continue;
+                    }
+                    String name = asset.optString("name", "");
+                    String url = asset.optString("browser_download_url", "");
+                    if (name.toLowerCase().endsWith(".apk") && !url.isEmpty()) {
+                        apkUrl = url;
+                        break;
+                    }
+                }
+            }
+            return new ReleaseInfo(version, apkUrl, pageUrl);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static String readAll(InputStream stream) throws Exception {
+        StringBuilder builder = new StringBuilder();
+        BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            builder.append(line);
+        }
+        reader.close();
+        return builder.toString();
+    }
+
+    private static boolean isNewer(String latest, String current) {
+        if (latest == null || latest.isEmpty()) {
+            return false;
+        }
+        String l = latest.startsWith("v") || latest.startsWith("V") ? latest.substring(1) : latest;
+        String c = current.startsWith("v") || current.startsWith("V") ? current.substring(1) : current;
+        String[] lp = l.split("\\.");
+        String[] cp = c.split("\\.");
+        int max = Math.max(lp.length, cp.length);
+        for (int i = 0; i < max; i++) {
+            int lv = i < lp.length ? parseIntPart(lp[i]) : 0;
+            int cv = i < cp.length ? parseIntPart(cp[i]) : 0;
+            if (lv > cv) {
+                return true;
+            }
+            if (lv < cv) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static int parseIntPart(String value) {
+        if (value == null) {
+            return 0;
+        }
+        StringBuilder digits = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (ch >= '0' && ch <= '9') {
+                digits.append(ch);
+            } else {
+                break;
+            }
+        }
+        if (digits.length() == 0) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(digits.toString());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private void showUpdateDialog() {
+        if (latestVersion == null || latestVersion.isEmpty()) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.update_available)
+                .setMessage(getString(R.string.update_available_message, latestVersion, versionName()))
+                .setPositiveButton(R.string.update_now, (dialog, which) -> startUpdate())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void startUpdate() {
+        if (latestApkUrl == null || latestApkUrl.isEmpty()) {
+            if (latestPageUrl != null && !latestPageUrl.isEmpty()) {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(latestPageUrl)));
+            } else {
+                toast(R.string.check_updates_failed);
+            }
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            pendingInstallPath = null;
+            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName()));
+            startActivityForResult(intent, REQUEST_INSTALL_UNKNOWN);
+            return;
+        }
+        downloadAndInstall();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_INSTALL_UNKNOWN) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
+                if (pendingInstallPath != null) {
+                    installApk(pendingInstallPath);
+                    pendingInstallPath = null;
+                } else if (latestApkUrl != null) {
+                    downloadAndInstall();
+                }
+            }
+        }
+    }
+
+    private void downloadAndInstall() {
+        final String url = latestApkUrl;
+        final ProgressDialog dialog = new ProgressDialog(this);
+        dialog.setMessage(getString(R.string.check_updates_checking));
+        dialog.setCancelable(false);
+        dialog.show();
+        new Thread(() -> {
+            try {
+                final String path = downloadApk(url);
+                runOnUiThread(() -> {
+                    if (dialog.isShowing()) {
+                        dialog.dismiss();
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                        pendingInstallPath = path;
+                        Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivityForResult(intent, REQUEST_INSTALL_UNKNOWN);
+                        return;
+                    }
+                    installApk(path);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (dialog.isShowing()) {
+                        dialog.dismiss();
+                    }
+                    toast(R.string.check_updates_failed);
+                });
+            }
+        }, "update-download").start();
+    }
+
+    private String downloadApk(String url) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setRequestProperty("User-Agent", "DiskUsageX/" + versionName());
+        connection.setConnectTimeout(30000);
+        connection.setReadTimeout(30000);
+        try {
+            connection.connect();
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) {
+                throw new RuntimeException("HTTP " + code);
+            }
+            File out = new File(getExternalCacheDir() != null ? getExternalCacheDir() : getCacheDir(),
+                    "DiskUsageX-update.apk");
+            InputStream in = connection.getInputStream();
+            FileOutputStream output = new FileOutputStream(out);
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+            output.close();
+            in.close();
+            return out.getAbsolutePath();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private void installApk(String path) {
+        Uri uri = FileContentProvider.uriFor(path);
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
     }
 
     private void section(LinearLayout parent, int titleRes) {
