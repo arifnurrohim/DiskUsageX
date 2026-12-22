@@ -8,3 +8,5 @@ env_DiskUsage
 *.keystore
 *.jks
 *.apk
+
+test_update_beta.txt
