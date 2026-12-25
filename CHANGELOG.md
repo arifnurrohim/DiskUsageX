@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.5] - 2026-12-25
+
+- Made the top-right Settings button clearly visible and labeled; top bar now shrinks safely on narrow screens and large fonts
+
 ## [1.2.4] - 2026-12-25
 
 - Wildcard (`*`) search in Files and Folders, matching numbered prefixes with cached patterns and results
