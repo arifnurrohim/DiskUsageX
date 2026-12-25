@@ -6,69 +6,56 @@
     android:background="?attr/duColorBg"
     android:orientation="vertical">
 
-    <LinearLayout
+    <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="60dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingEnd="8dp">
 
         <ImageView
+            android:id="@+id/top_app_icon"
             android:layout_width="26dp"
             android:layout_height="26dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_app"
             android:tint="?attr/duColorAccent" />
 
         <TextView
+            android:id="@+id/top_title"
             style="@style/DuTextTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
             android:layout_marginStart="10dp"
+            android:layout_toEndOf="@id/top_app_icon"
             android:maxWidth="120dp"
             android:maxLines="1"
             android:ellipsize="end"
             android:text="@string/app_name" />
 
-        <LinearLayout
+        <ImageButton
             android:id="@+id/top_settings"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_pill"
-            android:clickable="true"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/settings"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_settings"
-                android:tint="?attr/duColorText" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:maxLines="1"
-                android:text="@string/settings"
-                android:textColor="?attr/duColorText"
-                android:textSize="12sp" />
-        </LinearLayout>
+            android:padding="9dp"
+            android:src="@drawable/ic_settings"
+            android:tint="?attr/duColorText" />
 
         <LinearLayout
             android:id="@+id/top_storage"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:layout_weight="1"
+            android:layout_centerVertical="true"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="6dp"
+            android:layout_toEndOf="@id/top_title"
+            android:layout_toStartOf="@id/top_settings"
             android:background="@drawable/bg_pill"
             android:clickable="true"
             android:focusable="true"
@@ -104,7 +91,7 @@
                 android:src="@drawable/ic_chevron_down"
                 android:tint="?attr/duColorTextDim" />
         </LinearLayout>
-    </LinearLayout>
+    </RelativeLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

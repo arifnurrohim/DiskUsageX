@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.8] - 2026-12-25
+
+- Top-right Settings is a gear-only button, pinned to the end of the top bar
+
+## [1.2.7] - 2026-12-25
+
+- Keep the labeled Settings button pinned to the top-right while the storage selector shrinks beside it
+
 ## [1.2.6] - 2026-12-25
 
 - Prioritize the labeled Settings button in the top bar so its label stays visible at large font sizes
