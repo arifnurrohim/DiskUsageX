@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.3] - 2026-12-22
+
+- Reset open-with choices now lets you clear selected file types or reset all
+
 ## [1.2.2] - 2026-12-22
 
 - Added manual "Check for updates" in Settings (GitHub releases)

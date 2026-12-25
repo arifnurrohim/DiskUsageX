@@ -656,8 +656,49 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void resetOpenWith() {
-        Prefs.clearOpenWithDefaults(this);
-        Toast.makeText(this, R.string.settings_reset_open_with_done, Toast.LENGTH_SHORT).show();
+        List<String> keys = Prefs.openWithKeys(this);
+        if (keys.isEmpty()) {
+            Toast.makeText(this, R.string.settings_reset_open_with_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] labels = new String[keys.size()];
+        boolean[] checked = new boolean[keys.size()];
+        for (int i = 0; i < keys.size(); i++) {
+            labels[i] = displayOpenWithKey(keys.get(i));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_reset_open_with)
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.reset_selected, (dialog, which) -> {
+                    int count = 0;
+                    for (int i = 0; i < keys.size(); i++) {
+                        if (checked[i]) {
+                            Prefs.clearOpenWithKey(this, keys.get(i));
+                            count++;
+                        }
+                    }
+                    if (count == 0) {
+                        Toast.makeText(this, R.string.settings_reset_open_with_none, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, R.string.settings_reset_open_with_done, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNeutralButton(R.string.reset_all, (dialog, which) -> {
+                    Prefs.clearOpenWithDefaults(this);
+                    Toast.makeText(this, R.string.settings_reset_open_with_done, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private String displayOpenWithKey(String key) {
+        if (key.startsWith("ext:")) {
+            return key.substring(4);
+        }
+        if (key.startsWith("mime:")) {
+            return key.substring(5);
+        }
+        return key;
     }
 
     private void addRow(LinearLayout parent, int titleRes, int subtitleRes, Runnable onClick) {

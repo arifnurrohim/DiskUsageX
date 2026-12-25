@@ -93,8 +93,12 @@
     <string name="settings_map">Map view</string>
     <string name="settings_map_sub">Show the treemap Map tab</string>
     <string name="settings_reset_open_with">Reset open-with choices</string>
-    <string name="settings_reset_open_with_sub">Forget which apps open files so the picker asks again</string>
+    <string name="settings_reset_open_with_sub">Choose file types to reset, or reset all</string>
     <string name="settings_reset_open_with_done">Open-with choices cleared</string>
+    <string name="settings_reset_open_with_empty">No open-with choices saved</string>
+    <string name="settings_reset_open_with_none">No file types selected</string>
+    <string name="reset_selected">Reset selected</string>
+    <string name="reset_all">Reset all</string>
     <string name="settings_scanning">Scanning</string>
     <string name="settings_scan_on_launch">Scan on launch</string>
     <string name="settings_scan_on_launch_sub">Start scanning automatically when the app opens</string>

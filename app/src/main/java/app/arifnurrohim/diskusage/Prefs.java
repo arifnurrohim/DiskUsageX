@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -116,6 +117,21 @@ public final class Prefs {
             }
         }
         editor.apply();
+    }
+
+    public static List<String> openWithKeys(Context context) {
+        List<String> keys = new ArrayList<>();
+        for (String key : p(context).getAll().keySet()) {
+            if (key.startsWith("open_with_")) {
+                keys.add(key.substring("open_with_".length()));
+            }
+        }
+        Collections.sort(keys);
+        return keys;
+    }
+
+    public static void clearOpenWithKey(Context context, String key) {
+        p(context).edit().remove("open_with_" + key).apply();
     }
 
     public static boolean scanHiddenFiles(Context context) {
