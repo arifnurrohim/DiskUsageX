@@ -10,3 +10,5 @@ env_DiskUsage
 *.apk
 
 test_update_beta.txt
+
+IMG-*.jpg
