@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.4] - 2026-12-25
+
+- Wildcard (`*`) search in Files and Folders, matching numbered prefixes with cached patterns and results
+
 ## [1.2.3] - 2026-12-22
 
 - Reset open-with choices now lets you clear selected file types or reset all

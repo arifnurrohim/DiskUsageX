@@ -26,6 +26,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends BaseActivity {
@@ -55,6 +56,7 @@ public class MainActivity extends BaseActivity {
     private Category typeFilter;
     private String filesQuery = "";
     private String foldersQuery = "";
+    private final SearchIndex searchIndex = new SearchIndex();
     private boolean suppressClick;
     private long lastScanAt;
 
@@ -585,6 +587,7 @@ public class MainActivity extends BaseActivity {
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         result = scanResult;
+        searchIndex.index(result);
         mapCurrent = result.root;
         folderCurrent = result.root;
         treemap.setRoot(result.root);
@@ -614,6 +617,7 @@ public class MainActivity extends BaseActivity {
                     return;
                 }
                 result = cached.result;
+                searchIndex.index(result);
                 lastScanAt = cached.savedAt;
                 mapCurrent = result.root;
                 folderCurrent = result.root;
@@ -732,35 +736,41 @@ public class MainActivity extends BaseActivity {
             return;
         }
         Set<String> hidden = Prefs.whitelistedFiles(this);
-        List<Node> files = new ArrayList<>();
-        long filteredBytes = 0L;
-        String query = filesQuery.toLowerCase();
-        for (Node file : result.allFiles) {
-            if (hidden.contains(file.path)) {
-                continue;
+        SearchMatcher.Matcher matcher = SearchMatcher.compile(filesQuery);
+        String key = "f:" + filesQuery.trim().toLowerCase(Locale.ROOT)
+                + "|" + (typeFilter == null ? "" : typeFilter.name())
+                + "|" + hidden.hashCode()
+                + "|" + Prefs.sortField(this) + ":" + Prefs.sortAscending(this)
+                + "|" + System.identityHashCode(result) + ":" + result.allFiles.size();
+        SearchIndex.Result filtered = searchIndex.query(key, () -> {
+            List<Node> files = new ArrayList<>();
+            long bytes = 0L;
+            for (Node file : result.allFiles) {
+                if (hidden.contains(file.path)) {
+                    continue;
+                }
+                if (typeFilter != null && file.category != typeFilter) {
+                    continue;
+                }
+                if (!matcher.matches(searchIndex.lowerName(file))) {
+                    continue;
+                }
+                files.add(file);
+                bytes += file.size;
             }
-            if (typeFilter != null && file.category != typeFilter) {
-                continue;
-            }
-            if (!query.isEmpty()
-                    && !file.name.toLowerCase().contains(query)
-                    && !file.path.toLowerCase().contains(query)) {
-                continue;
-            }
-            files.add(file);
-            filteredBytes += file.size;
-        }
-        Collections.sort(files, comparator());
-        fileAdapter.setItems(files);
+            Collections.sort(files, comparator());
+            return new SearchIndex.Result(files, bytes);
+        });
+        fileAdapter.setItems(filtered.items);
         fileAdapter.retainExisting();
         if (typeFilter != null) {
             filesCount.setText(getString(R.string.files_summary_filtered,
                     getString(typeFilter.labelRes),
-                    FormatUtil.count(files.size()),
-                    FormatUtil.size(this, filteredBytes)));
+                    FormatUtil.count(filtered.items.size()),
+                    FormatUtil.size(this, filtered.bytes)));
         } else {
             filesCount.setText(getString(R.string.files_summary,
-                    FormatUtil.count(files.size()), FormatUtil.size(this, filteredBytes)));
+                    FormatUtil.count(filtered.items.size()), FormatUtil.size(this, filtered.bytes)));
         }
         updateFilesSortLabel();
     }
@@ -863,26 +873,36 @@ public class MainActivity extends BaseActivity {
             return;
         }
         Set<String> hidden = Prefs.whitelistedFiles(this);
-        List<Node> dirs = new ArrayList<>();
-        List<Node> files = new ArrayList<>();
-        String query = foldersQuery.toLowerCase();
-        if (folderCurrent.children != null) {
-            for (Node child : folderCurrent.children) {
-                if (child.directory) {
-                    if (child.size > 0 && matches(child, query)) {
-                        dirs.add(child);
+        SearchMatcher.Matcher matcher = SearchMatcher.compile(foldersQuery);
+        String key = "d:" + foldersQuery.trim().toLowerCase(Locale.ROOT)
+                + "|" + (typeFilter == null ? "" : typeFilter.name())
+                + "|" + hidden.hashCode()
+                + "|" + Prefs.sortField(this) + ":" + Prefs.sortAscending(this)
+                + "|" + folderCurrent.path
+                + "|" + (folderCurrent.children == null ? 0 : folderCurrent.children.size());
+        List<Node> items = searchIndex.query(key, () -> {
+            List<Node> dirs = new ArrayList<>();
+            List<Node> files = new ArrayList<>();
+            if (folderCurrent.children != null) {
+                for (Node child : folderCurrent.children) {
+                    boolean nameMatches = matcher.matches(searchIndex.lowerName(child));
+                    if (child.directory) {
+                        if (child.size > 0 && nameMatches) {
+                            dirs.add(child);
+                        }
+                    } else if (!hidden.contains(child.path)
+                            && (typeFilter == null || child.category == typeFilter)
+                            && nameMatches) {
+                        files.add(child);
                     }
-                } else if (!hidden.contains(child.path)
-                        && (typeFilter == null || child.category == typeFilter)
-                        && matches(child, query)) {
-                    files.add(child);
                 }
             }
-        }
-        Collections.sort(dirs, comparator());
-        Collections.sort(files, comparator());
-        List<Node> items = new ArrayList<>(dirs);
-        items.addAll(files);
+            Collections.sort(dirs, comparator());
+            Collections.sort(files, comparator());
+            List<Node> combined = new ArrayList<>(dirs);
+            combined.addAll(files);
+            return new SearchIndex.Result(combined, 0L);
+        }).items;
         folderAdapter.setItems(items);
         folderAdapter.retainExisting();
         String label = pathLabel(folderCurrent);
@@ -892,14 +912,6 @@ public class MainActivity extends BaseActivity {
         foldersBreadcrumb.setText(label);
         foldersUp.setVisibility(folderCurrent == result.root ? View.GONE : View.VISIBLE);
         foldersEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
-    }
-
-    private static boolean matches(Node node, String query) {
-        if (query.isEmpty()) {
-            return true;
-        }
-        return node.name.toLowerCase().contains(query)
-                || node.path.toLowerCase().contains(query);
     }
 
     private String pathLabel(Node node) {

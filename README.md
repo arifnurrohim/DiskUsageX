@@ -40,8 +40,21 @@ Grab the latest APK from the [Releases](https://github.com/arifnurrohim/DiskUsag
 - **Open with**: pick an app once per file extension and it is remembered; reset choices in Settings
 - **Scan options**: scan on launch, hidden files, hidden folders, scan on demand
 - **Statistics**: scan history with recovered space and a bar chart
+- **Wildcard search**: use `*` in Files and Folders search to match zero or more characters against item names (including numbered prefixes like `(1)`)
 - **Last-scan cache**: instantly restores your previous results on launch
 - **Themes**: dark/light with lavender, teal, and pink accents
+
+### Search with wildcards
+
+Search matches item names in full (case-insensitive), including the numbered prefix. `*` matches zero or more characters; without `*`, the name must match exactly. Compiled patterns and filtered results are cached for fast lookups.
+
+| Query | Matches |
+|-------|---------|
+| `(1)` | `(1)` exactly |
+| `(1)*` | `(1)`, `(12)`, `(100)` |
+| `(*)` | any item with a numbered prefix |
+| `*name*` | any item containing "name" |
+| `*` | all items |
 
 ## Build
 
