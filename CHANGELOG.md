@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.6] - 2026-12-25
+
+- Prioritize the labeled Settings button in the top bar so its label stays visible at large font sizes
+
 ## [1.2.5] - 2026-12-25
 
 - Made the top-right Settings button clearly visible and labeled; top bar now shrinks safely on narrow screens and large fonts
