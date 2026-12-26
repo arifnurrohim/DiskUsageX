@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.9] - 2026-12-25
+
+- Removed in-app APK download/install and `REQUEST_INSTALL_PACKAGES`; updates open the GitHub Releases page in a browser
+- Disabled cleartext network traffic (`usesCleartextTraffic=false`)
+
 ## [1.2.8] - 2026-12-25
 
 - Top-right Settings is a gear-only button, pinned to the end of the top bar

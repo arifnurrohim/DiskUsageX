@@ -1,7 +1,6 @@
 package app.arifnurrohim.diskusage;
 
 import android.app.AlertDialog;
-import android.app.ProgressDialog;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -27,7 +26,6 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -42,16 +40,13 @@ public class SettingsActivity extends BaseActivity {
 
     private static final String REPO_OWNER = "arifnurrohim";
     private static final String REPO_NAME = "DiskUsageX";
-    private static final int REQUEST_INSTALL_UNKNOWN = 4101;
 
     private TextView checkUpdatesSubtitle;
     private View updateBanner;
     private TextView updateBannerText;
     private String latestVersion;
-    private String latestApkUrl;
     private String latestPageUrl;
     private boolean checkingUpdate;
-    private String pendingInstallPath;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -227,7 +222,6 @@ public class SettingsActivity extends BaseActivity {
                     checkingUpdate = false;
                     if (isNewer(release.version, versionName())) {
                         latestVersion = release.version;
-                        latestApkUrl = release.apkUrl;
                         latestPageUrl = release.pageUrl;
                         if (checkUpdatesSubtitle != null) {
                             checkUpdatesSubtitle.setText(getString(R.string.check_updates_available, latestVersion));
@@ -236,7 +230,6 @@ public class SettingsActivity extends BaseActivity {
                         showUpdateDialog();
                     } else {
                         latestVersion = null;
-                        latestApkUrl = null;
                         latestPageUrl = null;
                         if (checkUpdatesSubtitle != null) {
                             checkUpdatesSubtitle.setText(R.string.check_updates_up_to_date);
@@ -259,12 +252,10 @@ public class SettingsActivity extends BaseActivity {
 
     private static final class ReleaseInfo {
         final String version;
-        final String apkUrl;
         final String pageUrl;
 
-        ReleaseInfo(String version, String apkUrl, String pageUrl) {
+        ReleaseInfo(String version, String pageUrl) {
             this.version = version;
-            this.apkUrl = apkUrl;
             this.pageUrl = pageUrl;
         }
     }
@@ -288,23 +279,7 @@ public class SettingsActivity extends BaseActivity {
             JSONObject json = new JSONObject(body);
             String version = json.optString("tag_name", "").trim();
             String pageUrl = json.optString("html_url", "").trim();
-            String apkUrl = null;
-            org.json.JSONArray assets = json.optJSONArray("assets");
-            if (assets != null) {
-                for (int i = 0; i < assets.length(); i++) {
-                    JSONObject asset = assets.optJSONObject(i);
-                    if (asset == null) {
-                        continue;
-                    }
-                    String name = asset.optString("name", "");
-                    String url = asset.optString("browser_download_url", "");
-                    if (name.toLowerCase().endsWith(".apk") && !url.isEmpty()) {
-                        apkUrl = url;
-                        break;
-                    }
-                }
-            }
-            return new ReleaseInfo(version, apkUrl, pageUrl);
+            return new ReleaseInfo(version, pageUrl);
         } finally {
             connection.disconnect();
         }
@@ -379,107 +354,14 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void startUpdate() {
-        if (latestApkUrl == null || latestApkUrl.isEmpty()) {
-            if (latestPageUrl != null && !latestPageUrl.isEmpty()) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(latestPageUrl)));
-            } else {
-                toast(R.string.check_updates_failed);
-            }
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
-            pendingInstallPath = null;
-            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + getPackageName()));
-            startActivityForResult(intent, REQUEST_INSTALL_UNKNOWN);
-            return;
-        }
-        downloadAndInstall();
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_INSTALL_UNKNOWN) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
-                if (pendingInstallPath != null) {
-                    installApk(pendingInstallPath);
-                    pendingInstallPath = null;
-                } else if (latestApkUrl != null) {
-                    downloadAndInstall();
-                }
-            }
-        }
-    }
-
-    private void downloadAndInstall() {
-        final String url = latestApkUrl;
-        final ProgressDialog dialog = new ProgressDialog(this);
-        dialog.setMessage(getString(R.string.check_updates_checking));
-        dialog.setCancelable(false);
-        dialog.show();
-        new Thread(() -> {
-            try {
-                final String path = downloadApk(url);
-                runOnUiThread(() -> {
-                    if (dialog.isShowing()) {
-                        dialog.dismiss();
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
-                        pendingInstallPath = path;
-                        Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:" + getPackageName()));
-                        startActivityForResult(intent, REQUEST_INSTALL_UNKNOWN);
-                        return;
-                    }
-                    installApk(path);
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    if (dialog.isShowing()) {
-                        dialog.dismiss();
-                    }
-                    toast(R.string.check_updates_failed);
-                });
-            }
-        }, "update-download").start();
-    }
-
-    private String downloadApk(String url) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setRequestProperty("User-Agent", "DiskUsageX/" + versionName());
-        connection.setConnectTimeout(30000);
-        connection.setReadTimeout(30000);
+        String url = latestPageUrl != null && !latestPageUrl.isEmpty()
+                ? latestPageUrl
+                : "https://github.com/" + REPO_OWNER + "/" + REPO_NAME + "/releases/latest";
         try {
-            connection.connect();
-            int code = connection.getResponseCode();
-            if (code < 200 || code >= 300) {
-                throw new RuntimeException("HTTP " + code);
-            }
-            File out = new File(getExternalCacheDir() != null ? getExternalCacheDir() : getCacheDir(),
-                    "DiskUsageX-update.apk");
-            InputStream in = connection.getInputStream();
-            FileOutputStream output = new FileOutputStream(out);
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                output.write(buffer, 0, read);
-            }
-            output.close();
-            in.close();
-            return out.getAbsolutePath();
-        } finally {
-            connection.disconnect();
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            toast(R.string.check_updates_failed);
         }
-    }
-
-    private void installApk(String path) {
-        Uri uri = FileContentProvider.uriFor(path);
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setDataAndType(uri, "application/vnd.android.package-archive");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
     }
 
     private void section(LinearLayout parent, int titleRes) {

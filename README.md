@@ -4,7 +4,7 @@
   <img src="docs/screenshots/og.png" alt="DiskUsageX — Android storage analyzer" width="720">
 </p>
 
-A fast, private disk usage analyzer for Android. Scan your storage, see what is taking up space, and clean it up — with no ads, no tracking, and no internet permission.
+A fast, private disk usage analyzer for Android. Scan your storage, see what is taking up space, and clean it up — with no ads, no tracking, and no data collection.
 
 Website: **https://arifnurrohim.my.id/diskusagex/**
 
@@ -89,7 +89,8 @@ Versioning follows `MAJOR.MINOR.PATCH` with patch numbers capped at 9 (`1.1.9` �
 ## Permissions
 
 - `MANAGE_EXTERNAL_STORAGE` (and legacy read/write storage on older Android versions) — needed to scan and manage files
-- No internet permission; the app works fully offline
+- `INTERNET` — only for the manual "Check for updates" against GitHub Releases; the app never sends user data
+- No in-app APK installer; updates open the GitHub Releases page in your browser
 
 ## License
 
